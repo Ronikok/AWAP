@@ -946,7 +946,7 @@ app.get("/api/reservations/:id/ticket", async (req, res) => {
   const reservation = reservationResult.rows[0];
 
   const seatsResult = await pool.query(
-    `SELECT st.row_number, st.seat_number
+    `SELECT st.row_number, st.seat_number, st.is_wheelchair
      FROM reservation_seats rs
      JOIN seats st ON st.id = rs.seat_id
      WHERE rs.reservation_id = $1
@@ -955,7 +955,11 @@ app.get("/api/reservations/:id/ticket", async (req, res) => {
   );
 
   const seats = seatsResult.rows
-    .map((seat) => `Row ${seat.row_number}, Seat ${seat.seat_number}`)
+    .map((seat) =>
+      seat.is_wheelchair
+        ? "Wheelchair"
+        : `Row ${seat.row_number}, Seat ${seat.seat_number}`,
+    )
     .join(", ");
 
   res.setHeader("Content-Type", "application/pdf");
