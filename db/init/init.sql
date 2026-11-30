@@ -19,8 +19,10 @@ CREATE TABLE theatres (
 CREATE TABLE rooms (
     id SERIAL PRIMARY KEY,
     theatre_id INTEGER NOT NULL REFERENCES theatres(id),
+    room_number INTEGER NOT NULL,
     capacity INTEGER NOT NULL,
-    wheelchair_capacity INTEGER DEFAULT (10)
+    wheelchair_capacity INTEGER DEFAULT (10),
+    UNIQUE (theatre_id, room_number)
 );
 
 

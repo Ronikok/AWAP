@@ -1,4 +1,35 @@
 // Imports popular movies from TMDB into PostgreSQL
+async function getFinnishAgeRating(movieId, token) {
+  const response = await fetch(
+    `https://api.themoviedb.org/3/movie/${movieId}/release_dates`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch release dates for movie ${movieId}: ${response.status}`,
+    );
+  }
+
+  const data = await response.json();
+  const finnishRelease = data.results.find(
+    (release) => release.iso_3166_1 === "FI",
+  );
+
+  return (
+    finnishRelease?.release_dates.find(
+      (releaseDate) =>
+        typeof releaseDate.certification === "string" &&
+        releaseDate.certification.trim(),
+    )?.certification.trim() || null
+  );
+}
+
 export async function importMoviesFromTMDB(pool) {
   const token = process.env.TMDB_READ_ACCESS_TOKEN;
 
@@ -39,6 +70,7 @@ export async function importMoviesFromTMDB(pool) {
     }
 
     const details = await detailsResponse.json();
+    const ageRating = await getFinnishAgeRating(movie.id, token);
 
     await pool.query(
       `INSERT INTO movies (
@@ -46,15 +78,17 @@ export async function importMoviesFromTMDB(pool) {
         title,
         duration_minutes,
         image_url,
-        description
+        description,
+        age_rating
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, $5, $6)
       ON CONFLICT (tmdb_id)
       DO UPDATE SET
         title = EXCLUDED.title,
         duration_minutes = EXCLUDED.duration_minutes,
         image_url = EXCLUDED.image_url,
-        description = EXCLUDED.description`,
+        description = EXCLUDED.description,
+        age_rating = COALESCE(EXCLUDED.age_rating, movies.age_rating)`,
       [
         movie.id,
         movie.title,
@@ -63,6 +97,7 @@ export async function importMoviesFromTMDB(pool) {
           ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
           : null,
         movie.overview,
+        ageRating,
       ],
     );
 

@@ -161,10 +161,10 @@ export function createOwnerRouter(pool, requireAuth, requireRole) {
     const { rows } = await pool.query(
       `SELECT
          r.id,
+         r.room_number,
          r.capacity,
          t.name AS theatre_name,
-         t.city,
-         ROW_NUMBER() OVER (PARTITION BY r.theatre_id ORDER BY r.id)::int AS room_number
+         t.city
        FROM rooms r
        JOIN theatres t ON r.theatre_id = t.id
        ORDER BY t.city, r.id`,
