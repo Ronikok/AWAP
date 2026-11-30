@@ -261,10 +261,32 @@ app.get("/api/showtimes", async (req, res) => {
         s.movie_id,
         m.title,
         m.image_url,
+        m.duration_minutes,
+        m.age_rating,
         s.start_time,
         to_char(s.start_time, 'YYYY-MM-DD"T"HH24:MI') AS start_local,
         s.ticket_price,
         r.id AS room_id,
+        (
+          SELECT COUNT(*)::int
+          FROM seats st
+          WHERE st.room_id = s.room_id
+            AND st.is_client_reserved = FALSE
+            AND NOT EXISTS (
+              SELECT 1
+              FROM reservation_seats rs
+              JOIN reservations reservation
+                ON reservation.id = rs.reservation_id
+              WHERE rs.seat_id = st.id
+                AND reservation.showtime_id = s.id
+                AND reservation.status IN ('pending_payment', 'paid')
+                AND (
+                  reservation.status = 'paid'
+                  OR reservation.expires_at > NOW()
+                )
+            )
+        ) AS available_seats,
+        r.room_number,
         t.name AS theatre_name,
         t.city
        FROM showtimes s
@@ -306,6 +328,7 @@ app.get("/api/showtimes/:id", async (req, res) => {
         s.start_time,
         s.ticket_price,
         r.id AS room_id,
+        r.room_number,
         t.name AS theatre_name,
         t.city
        FROM showtimes s
@@ -948,7 +971,7 @@ app.get("/api/reservations/:id/ticket", async (req, res) => {
   const reservation = reservationResult.rows[0];
 
   const seatsResult = await pool.query(
-    `SELECT st.row_number, st.seat_number
+    `SELECT st.row_number, st.seat_number, st.is_wheelchair
      FROM reservation_seats rs
      JOIN seats st ON st.id = rs.seat_id
      WHERE rs.reservation_id = $1
@@ -957,7 +980,11 @@ app.get("/api/reservations/:id/ticket", async (req, res) => {
   );
 
   const seats = seatsResult.rows
-    .map((seat) => `Row ${seat.row_number}, Seat ${seat.seat_number}`)
+    .map((seat) =>
+      seat.is_wheelchair
+        ? "Wheelchair"
+        : `Row ${seat.row_number}, Seat ${seat.seat_number}`,
+    )
     .join(", ");
 
   res.setHeader("Content-Type", "application/pdf");

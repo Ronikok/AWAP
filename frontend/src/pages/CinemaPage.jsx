@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import "./CinemaPage.css";
 
 export default function CinemaPage({ city }) {
@@ -45,12 +46,30 @@ export default function CinemaPage({ city }) {
     return date;
   });
 
-  const [selectedDate, setSelectedDate] = useState(new Date().toDateString());
+  const [selectedDate, setSelectedDate] = useState("all");
+  const visibleShowtimes =
+    selectedDate === "all"
+      ? showtimes
+      : showtimes.filter(
+          (showtime) =>
+            new Date(showtime.start_local).toDateString() === selectedDate,
+        );
 
   return (
     <main className="cinema-page">
       <h1>Ohjelmisto – Cinema RIO {city}</h1>
       <h2>Tulevat näytökset</h2>
+
+      <button
+        type="button"
+        className={`btn cinema-all-screenings ${
+          selectedDate === "all" ? "btn-danger" : "btn-outline-light"
+        }`}
+        aria-pressed={selectedDate === "all"}
+        onClick={() => setSelectedDate("all")}
+      >
+        Kaikki näytökset
+      </button>
 
       <div className="cinema-dates">
         {dates.map((date) => (
@@ -76,23 +95,100 @@ export default function CinemaPage({ city }) {
       {loading && <p>Ladataan näytöksiä...</p>}
       {error && <p>{error}</p>}
 
-      {!loading && !error && showtimes.length === 0 && (
-        <p className="cinema-empty">Ei tulevia näytöksiä.</p>
+      {!loading && !error && visibleShowtimes.length === 0 && (
+        <p className="cinema-empty">
+          {selectedDate === "all"
+            ? "Ei tulevia näytöksiä."
+            : "Ei näytöksiä valittuna päivänä."}
+        </p>
       )}
 
-      {showtimes.map((showtime) => (
-        <div key={showtime.id}>
-          <h3>{showtime.title}</h3>
+      <div className="row row-cols-1 g-4 cinema-showtimes">
+        {visibleShowtimes.map((showtime) => {
+          const start = new Date(showtime.start_local);
 
-          {showtime.image_url && (
-            <img src={showtime.image_url} alt={showtime.title} width="150" />
-          )}
+          return (
+            <div className="col" key={showtime.id}>
+              <Link
+                to={`/seatingmap/${showtime.id}`}
+                className="card h-100 text-decoration-none cinema-showtime-card"
+              >
+                {showtime.image_url ? (
+                  <img
+                    src={showtime.image_url}
+                    alt={showtime.title}
+                    className="cinema-showtime-image"
+                  />
+                ) : (
+                  <div className="cinema-showtime-image cinema-showtime-image-placeholder">
+                    Kuvaa ei saatavilla
+                  </div>
+                )}
+                <div className="card-body cinema-showtime-body">
+                  <div className="cinema-showtime-heading">
+                    <h3 className="cinema-showtime-title">{showtime.title}</h3>
+                    {showtime.age_rating && (
+                      <span className="cinema-showtime-rating">
+                        Ikäraja {showtime.age_rating}
+                      </span>
+                    )}
+                  </div>
 
-          <p>{new Date(showtime.start_local).toLocaleString("fi-FI")}</p>
+                  <div className="cinema-showtime-highlights">
+                    <div className="cinema-showtime-time-block">
+                      <time
+                        dateTime={showtime.start_local}
+                        className="cinema-showtime-time"
+                      >
+                        {start.toLocaleTimeString("fi-FI", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </time>
+                      <span className="cinema-showtime-date-separator">·</span>
+                      <span className="cinema-showtime-date">
+                        {start.toLocaleDateString("fi-FI", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                        })}
+                      </span>
+                    </div>
+                    <div className="cinema-showtime-price-block">
+                      <span className="cinema-showtime-price">
+                        {Number(showtime.ticket_price).toLocaleString("fi-FI", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                        <span className="cinema-showtime-currency">€</span>
+                      </span>
+                      <span className="cinema-showtime-price-caption">
+                        per ticket
+                      </span>
+                    </div>
+                  </div>
 
-          <p>Hinta: {showtime.ticket_price} €</p>
-        </div>
-      ))}
+                  <div className="cinema-showtime-footer">
+                    <div className="cinema-showtime-meta">
+                      <span>Sali {showtime.room_number}</span>
+                      <span>{showtime.available_seats} seats available</span>
+                      {showtime.duration_minutes && (
+                        <span>{showtime.duration_minutes} min</span>
+                      )}
+                      {showtime.theatre_name && (
+                        <span>{showtime.theatre_name}</span>
+                      )}
+                    </div>
+                    <span className="btn btn-danger cinema-showtime-button">
+                      Get tickets
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            </div>
+          );
+        })}
+      </div>
     </main>
   );
 }
