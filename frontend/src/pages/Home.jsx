@@ -192,6 +192,11 @@ export default function Home() {
                 id="event-date"
                 name="preferred_date"
                 type="date"
+                min={new Intl.DateTimeFormat("sv-SE", {
+                  year: "numeric",
+                  month: "2-digit",
+                  day: "2-digit",
+                }).format(new Date())}
                 required
               />
 

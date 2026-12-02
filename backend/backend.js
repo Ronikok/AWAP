@@ -1068,6 +1068,16 @@ app.post("/api/company-bookings", async (req, res) => {
     });
   }
 
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Helsinki",
+  });
+
+  if (preferred_date < today) {
+    return res.status(400).json({
+      error: "Preferred date cannot be in the past.",
+    });
+  }
+
   try {
     const result = await pool.query(
       `INSERT INTO company_booking_requests
