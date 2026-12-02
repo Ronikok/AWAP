@@ -11,6 +11,7 @@ import CinemaPage from "./pages/CinemaPage.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import CorporateBookingsAdmin from "./pages/CorporateBookingsAdmin.jsx";
 import Profile from "./pages/Profile.jsx";
+import MoviePage from "./pages/MoviePage.jsx";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/oulu" element={<CinemaPage city="Oulu" />} />
         <Route path="/tampere" element={<CinemaPage city="Tampere" />} />
+        <Route path="/movies/:id" element={<MoviePage />} />
 
         {/* käyttäjät */}
         <Route element={<ProtectedRoute />}>

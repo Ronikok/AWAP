@@ -109,24 +109,38 @@ export default function CinemaPage({ city }) {
 
           return (
             <div className="col" key={showtime.id}>
-              <Link
-                to={`/seatingmap/${showtime.id}`}
-                className="card h-100 text-decoration-none cinema-showtime-card"
-              >
+              <div className="card h-100 cinema-showtime-card">
                 {showtime.image_url ? (
-                  <img
-                    src={showtime.image_url}
-                    alt={showtime.title}
-                    className="cinema-showtime-image"
-                  />
+                  <Link
+                    to={`/movies/${showtime.movie_id}`}
+                    className="cinema-showtime-poster-link"
+                    aria-label={`View ${showtime.title} details`}
+                  >
+                    <img
+                      src={showtime.image_url}
+                      alt={showtime.title}
+                      className="cinema-showtime-image"
+                    />
+                  </Link>
                 ) : (
-                  <div className="cinema-showtime-image cinema-showtime-image-placeholder">
+                  <Link
+                    to={`/movies/${showtime.movie_id}`}
+                    className="cinema-showtime-image cinema-showtime-image-placeholder text-decoration-none"
+                    aria-label={`View ${showtime.title} details`}
+                  >
                     Kuvaa ei saatavilla
-                  </div>
+                  </Link>
                 )}
                 <div className="card-body cinema-showtime-body">
                   <div className="cinema-showtime-heading">
-                    <h3 className="cinema-showtime-title">{showtime.title}</h3>
+                    <h3 className="cinema-showtime-title">
+                      <Link
+                        to={`/movies/${showtime.movie_id}`}
+                        className="cinema-showtime-title-link"
+                      >
+                        {showtime.title}
+                      </Link>
+                    </h3>
                     {showtime.age_rating && (
                       <span className="cinema-showtime-rating">
                         Ikäraja {showtime.age_rating}
@@ -147,7 +161,7 @@ export default function CinemaPage({ city }) {
                       </time>
                       <span className="cinema-showtime-date-separator">·</span>
                       <span className="cinema-showtime-date">
-                        {start.toLocaleDateString("fi-FI", {
+                        {start.toLocaleDateString("en", {
                           weekday: "long",
                           day: "numeric",
                           month: "long",
@@ -179,12 +193,15 @@ export default function CinemaPage({ city }) {
                         <span>{showtime.theatre_name}</span>
                       )}
                     </div>
-                    <span className="btn btn-danger cinema-showtime-button">
+                    <Link
+                      to={`/seatingmap/${showtime.id}`}
+                      className="btn btn-danger cinema-showtime-button"
+                    >
                       Get tickets
-                    </span>
+                    </Link>
                   </div>
                 </div>
-              </Link>
+              </div>
             </div>
           );
         })}

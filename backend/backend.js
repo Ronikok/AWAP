@@ -205,6 +205,45 @@ app.get("/api/movies", async (_req, res) => {
   }
 });
 
+// Retrieves a specific movie by ID from the movies table
+app.get("/api/movies/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await pool.query(
+      `SELECT
+        id,
+        title,
+        duration_minutes,
+        trailer_url,
+        image_url,
+        image_urls,
+        description,
+        age_rating,
+        premiere_date,
+        genres,
+        director,
+        main_cast
+       FROM movies
+       WHERE id = $1`,
+      [id],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Movie not found",
+      });
+    }
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error("Failed to fetch movie:", error);
+    res.status(500).json({
+      error: "Failed to fetch movie",
+    });
+  }
+});
+
 // Tests the TMDB API connection by fetching popular movies
 app.get("/api/tmdb/test", async (_req, res) => {
   try {
@@ -253,7 +292,17 @@ app.get("/api/tmdb/test", async (_req, res) => {
 // Retrieves movie showtimes from the database
 app.get("/api/showtimes", async (req, res) => {
   try {
-    const { city } = req.query;
+    const { city, movie_id: movieId } = req.query;
+    const parsedMovieId = movieId ? Number(movieId) : null;
+
+    if (
+      parsedMovieId !== null &&
+      (!Number.isInteger(parsedMovieId) || parsedMovieId <= 0)
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Movie ID must be a positive integer" });
+    }
 
     const result = await pool.query(
       `SELECT
@@ -265,6 +314,7 @@ app.get("/api/showtimes", async (req, res) => {
         m.age_rating,
         s.start_time,
         to_char(s.start_time, 'YYYY-MM-DD"T"HH24:MI') AS start_local,
+        s.first_screening,
         s.ticket_price,
         r.id AS room_id,
         (
@@ -294,8 +344,9 @@ app.get("/api/showtimes", async (req, res) => {
        JOIN rooms r ON s.room_id = r.id
        JOIN theatres t ON r.theatre_id = t.id
        WHERE ($1::text IS NULL OR LOWER(t.city) = LOWER($1::text))
+         AND ($2::int IS NULL OR s.movie_id = $2::int)
        ORDER BY s.start_time ASC`,
-      [city || null],
+      [city || null, parsedMovieId],
     );
 
     res.json(result.rows);
@@ -516,7 +567,8 @@ app.post("/api/checkout-sessions", async (req, res) => {
       if (!hasValidTicketCounts(ticketCounts, regularSeatCount)) {
         await client.query("ROLLBACK");
         return res.status(400).json({
-          error: "Ticket counts must match the number of selected regular seats",
+          error:
+            "Ticket counts must match the number of selected regular seats",
         });
       }
       const ticketTypes = getTicketTypes(
@@ -824,10 +876,7 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
     }
 
     const ticketPriceCents = Math.round(Number(showtime.ticket_price) * 100);
-    const totalCents = calculateTicketTotalCents(
-      ticketTypes,
-      ticketPriceCents,
-    );
+    const totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents);
 
     const reservationResult = await client.query(
       `INSERT INTO reservations (
@@ -1020,7 +1069,6 @@ app.get("/api/getRoomCapacity", async (req, res) => {
   }
 });
 
-
 app.post("/api/company-bookings", async (req, res) => {
   const {
     company_name,
@@ -1093,7 +1141,7 @@ app.post("/api/company-bookings", async (req, res) => {
         preferred_date,
         Number(guest_count),
         additional_requests?.trim() || null,
-      ]
+      ],
     );
 
     res.status(201).json({
@@ -1107,7 +1155,6 @@ app.post("/api/company-bookings", async (req, res) => {
     });
   }
 });
-
 
 app.use((error, _req, res, next) => {
   console.error(error);

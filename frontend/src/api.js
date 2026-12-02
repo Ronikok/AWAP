@@ -149,3 +149,12 @@ export function deleteShowtime(id) {
 export function fetchMyReservations() {
   return send("GET", "/profile/reservations");
 }
+
+export async function fetchMovieById(id) {
+  return readJson(await fetch(`${API_ROOT}/movies/${id}`));
+}
+
+export async function fetchMovieShowtimes(movieId) {
+  const params = new URLSearchParams({ movie_id: movieId });
+  return readJson(await fetch(`${API_ROOT}/showtimes?${params}`));
+}
