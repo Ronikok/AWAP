@@ -164,8 +164,13 @@ CREATE TABLE movies (
 	duration_minutes INTEGER NOT NULL DEFAULT 1,
 	trailer_url TEXT,
 	image_url TEXT,
+	image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
 	description TEXT,
 	age_rating VARCHAR(20),
+	premiere_date DATE,
+	genres JSONB NOT NULL DEFAULT '[]'::jsonb,
+	director TEXT,
+	main_cast JSONB NOT NULL DEFAULT '[]'::jsonb,
 	featured BOOLEAN NOT NULL DEFAULT FALSE,
 	featured_position INTEGER
 );

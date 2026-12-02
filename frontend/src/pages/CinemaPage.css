@@ -71,6 +71,16 @@
   background: #19191a;
 }
 
+.cinema-showtime-poster-link {
+  display: block;
+  flex: 0 0 145px;
+  width: 145px;
+}
+
+.cinema-showtime-poster-link .cinema-showtime-image {
+  display: block;
+}
+
 .cinema-showtime-image-placeholder {
   display: grid;
   place-items: center;
@@ -104,6 +114,17 @@
   font-size: 1.1rem;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.cinema-showtime-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cinema-showtime-title-link:hover {
+  color: #e8cf8a;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .cinema-showtime-rating {
@@ -237,6 +258,11 @@
     flex-basis: 88px;
     width: 88px;
     min-height: 186px;
+  }
+
+  .cinema-showtime-poster-link {
+    flex-basis: 88px;
+    width: 88px;
   }
 
   .cinema-showtime-body {
