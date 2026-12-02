@@ -106,6 +106,115 @@ export function createOwnerRouter(pool, requireAuth, requireRole) {
 
   router.use(requireAuth, requireRole("owner"));
 
+
+  // ---------- Corporate booking requests ----------
+
+  router.get("/company-bookings", async (_req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+           id,
+           company_name,
+           contact_name,
+           contact_email,
+           city,
+           preferred_date,
+           guest_count,
+           additional_requests,
+           status,
+           created_at
+         FROM company_booking_requests
+         ORDER BY created_at DESC, id DESC`
+      );
+
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Failed to fetch corporate bookings:", error);
+      res.status(500).json({
+        error: "Failed to fetch corporate booking requests.",
+      });
+    }
+  });
+
+
+  // Update a corporate booking request's status
+  router.patch("/company-bookings/:id/status", async (req, res) => {
+    const id = Number(req.params.id);
+    const { status } = req.body ?? {};
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return res.status(400).json({
+        error: "Invalid booking request ID.",
+      });
+    }
+
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({
+        error: "Status must be approved or rejected.",
+      });
+    }
+
+    try {
+      const result = await pool.query(
+        `UPDATE company_booking_requests
+         SET status = $1
+         WHERE id = $2
+         RETURNING id, status`,
+        [status, id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Booking request not found.",
+        });
+      }
+
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Failed to update corporate booking:", error);
+      res.status(500).json({
+        error: "Failed to update booking request.",
+      });
+    }
+  });
+
+
+  // Delete a corporate booking request
+  router.delete("/company-bookings/:id", async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return res.status(400).json({
+        error: "Invalid booking request ID.",
+      });
+    }
+
+    try {
+      const result = await pool.query(
+        `DELETE FROM company_booking_requests
+         WHERE id = $1
+         RETURNING id`,
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Booking request not found.",
+        });
+      }
+
+      res.json({
+        message: "Booking request deleted successfully.",
+        id: result.rows[0].id,
+      });
+    } catch (error) {
+      console.error("Failed to delete corporate booking:", error);
+      res.status(500).json({
+        error: "Failed to delete booking request.",
+      });
+    }
+  });
+
   // ---------- Front page movies ----------
 
   // Every movie, with whether it's on the front page and where

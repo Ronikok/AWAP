@@ -16,6 +16,10 @@ export default function OwnerDashboard() {
     <main className="owner-page">
       <h1>Hallinta</h1>
 
+      <a href="/owner/corporate-bookings" className="owner-corporate-link">
+        Corporate Bookings
+      </a>
+
       <div className="owner-tabs" role="tablist">
         {TABS.map((t) => (
           <button

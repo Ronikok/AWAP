@@ -106,6 +106,18 @@ export function fetchFeaturedMovies() {
   return send("GET", "/movies/featured");
 }
 
+export function fetchCorporateBookings() {
+  return send("GET", "/admin/company-bookings");
+}
+
+export function updateCorporateBookingStatus(id, status) {
+  return send("PATCH", `/admin/company-bookings/${id}/status`, { status });
+}
+
+export function deleteCorporateBooking(id) {
+  return send("DELETE", `/admin/company-bookings/${id}`);
+}
+
 export function fetchOwnerMovies() {
   return send("GET", "/admin/movies");
 }

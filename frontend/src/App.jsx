@@ -9,6 +9,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import PaymentSuccess from "./pages/PaymentSuccess.jsx";
 import CinemaPage from "./pages/CinemaPage.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
+import CorporateBookingsAdmin from "./pages/CorporateBookingsAdmin.jsx";
 import Profile from "./pages/Profile.jsx";
 import MoviePage from "./pages/MoviePage.jsx";
 
@@ -35,6 +36,10 @@ function App() {
         {/* omistaja */}
         <Route element={<ProtectedRoute roles={["owner"]} />}>
           <Route path="/owner" element={<OwnerDashboard />} />
+          <Route
+            path="/owner/corporate-bookings"
+            element={<CorporateBookingsAdmin />}
+          />
         </Route>
 
         {/* henkilökunta */}
