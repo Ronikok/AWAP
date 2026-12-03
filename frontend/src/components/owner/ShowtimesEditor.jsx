@@ -8,6 +8,16 @@ import {
   updateShowtime,
 } from "../../api";
 
+// The owner and employee panels share this editor; each passes its own API.
+const OWNER_API = {
+  fetchShowtimes: fetchOwnerShowtimes,
+  fetchMovies: fetchOwnerMovies,
+  fetchRooms: fetchOwnerRooms,
+  createShowtime,
+  updateShowtime,
+  deleteShowtime,
+};
+
 const EMPTY_FORM = { movie_id: "", room_id: "", start_local: "", ticket_price: "" };
 
 function todayStart() {
@@ -31,7 +41,7 @@ function formatDay(day) {
 
 // Add, edit and delete showtimes. Changes are saved straight to the database
 // and show up on the Oulu / Tampere pages immediately.
-export default function ShowtimesEditor() {
+export default function ShowtimesEditor({ api = OWNER_API }) {
   const [showtimes, setShowtimes] = useState([]);
   const [movies, setMovies] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -45,7 +55,7 @@ export default function ShowtimesEditor() {
   const formRef = useRef(null);
 
   useEffect(() => {
-    Promise.all([fetchOwnerShowtimes(), fetchOwnerMovies(), fetchOwnerRooms()])
+    Promise.all([api.fetchShowtimes(), api.fetchMovies(), api.fetchRooms()])
       .then(([st, mv, rm]) => {
         setShowtimes(st);
         setMovies(mv);
@@ -53,7 +63,7 @@ export default function ShowtimesEditor() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [api]);
 
   const cities = [...new Set(rooms.map((r) => r.city))];
   const visible = showtimes.filter((s) => !cityFilter || s.city === cityFilter);
@@ -108,10 +118,10 @@ export default function ShowtimesEditor() {
     };
 
     try {
-      if (editingId) await updateShowtime(editingId, payload);
-      else await createShowtime(payload);
+      if (editingId) await api.updateShowtime(editingId, payload);
+      else await api.createShowtime(payload);
 
-      setShowtimes(await fetchOwnerShowtimes());
+      setShowtimes(await api.fetchShowtimes());
       setMessage(editingId ? "Näytös päivitetty." : "Näytös lisätty.");
       setEditingId(null);
       setForm(EMPTY_FORM);
@@ -129,7 +139,7 @@ export default function ShowtimesEditor() {
     setError("");
     setMessage("");
     try {
-      await deleteShowtime(showtime.id);
+      await api.deleteShowtime(showtime.id);
       setShowtimes((prev) => prev.filter((s) => s.id !== showtime.id));
       if (editingId === showtime.id) cancelEdit();
       setMessage("Näytös poistettu.");
