@@ -22,6 +22,10 @@ export default function Navbar() {
         <NavLink to="/tampere">Tampere</NavLink>
 
         {user?.role === "owner" && <NavLink to="/owner">Hallinta</NavLink>}
+
+        {user?.role === "employee" && (
+          <NavLink to="/employee">Hallinta</NavLink>
+        )}
       </nav>
 
       <div className="rio-nav-icons">

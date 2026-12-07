@@ -10,6 +10,7 @@ import PaymentSuccess from "./pages/PaymentSuccess.jsx";
 import CinemaPage from "./pages/CinemaPage.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import CorporateBookingsAdmin from "./pages/CorporateBookingsAdmin.jsx";
+import EmployeeDashboard from "./pages/EmployeeDashboard.jsx";
 import Profile from "./pages/Profile.jsx";
 import MoviePage from "./pages/MoviePage.jsx";
 
@@ -44,7 +45,7 @@ function App() {
 
         {/* henkilökunta */}
         <Route element={<ProtectedRoute roles={["employee", "owner"]} />}>
-          {/* e.g. <Route path="/admin" element={<Admin />} /> */}
+          <Route path="/employee" element={<EmployeeDashboard />} />
         </Route>
       </Routes>
     </>

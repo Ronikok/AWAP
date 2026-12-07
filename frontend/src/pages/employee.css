@@ -1,0 +1,132 @@
+/* Employee panel extras. The layout, tabs, forms and buttons come from
+   owner.css (.owner-page); this file only adds the seat picker and badges. */
+
+.owner-page .emp-picker {
+  margin-bottom: 24px;
+}
+
+.emp-status {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.emp-status-paid {
+  background: #204632;
+  color: #83d6a5;
+}
+
+.emp-status-pending_payment {
+  background: #493d22;
+  color: #f0c66c;
+}
+
+.emp-seat-panel {
+  margin-top: 28px;
+}
+
+.emp-screen {
+  width: min(72%, 520px);
+  margin: 0 auto 22px;
+  padding-bottom: 6px;
+  text-align: center;
+  color: #aaaaaa;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  border-bottom: 4px solid var(--theme-gold);
+  border-radius: 50%;
+}
+
+.emp-seat-scroller {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 4px 0 12px;
+}
+
+.emp-seat-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.emp-row-label {
+  width: 30px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 6px;
+  color: #aaaaaa;
+  font-size: 11px;
+}
+
+.owner-page .emp-seat {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  border-radius: 5px 5px 3px 3px;
+  border: 1px solid #5a5a5a;
+  background-color: #3a3a3a;
+  color: #eeeeee;
+}
+
+.owner-page .emp-seat:disabled {
+  background-color: #1b1b1b;
+  border-color: #2c2c2c;
+  color: #555555;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.owner-page .emp-seat-wheelchair {
+  border-color: #5b8bd6;
+}
+
+.owner-page .emp-seat-own {
+  box-shadow: 0 0 0 2px var(--theme-gold);
+}
+
+.owner-page .emp-seat-selected,
+.owner-page .emp-seat-selected:disabled {
+  background-color: var(--theme-red);
+  border-color: var(--theme-red);
+  color: #ffffff;
+}
+
+.owner-page .emp-seat:hover:not(:disabled) {
+  border-color: var(--theme-gold);
+}
+
+.emp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 14px;
+  color: #cfcfcf;
+  font-size: 13px;
+}
+
+.emp-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-page .emp-legend-seat {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.owner-page .emp-legend-taken {
+  background-color: #1b1b1b;
+  border-color: #2c2c2c;
+}

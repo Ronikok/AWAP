@@ -158,3 +158,41 @@ export async function fetchMovieShowtimes(movieId) {
   const params = new URLSearchParams({ movie_id: movieId });
   return readJson(await fetch(`${API_ROOT}/showtimes?${params}`));
 }
+
+// ---- Employee panel (employee or owner login required) ----
+
+export function fetchStaffMovies() {
+  return send("GET", "/staff/movies");
+}
+
+export function fetchStaffRooms() {
+  return send("GET", "/staff/rooms");
+}
+
+export function fetchStaffShowtimes() {
+  return send("GET", "/staff/showtimes");
+}
+
+export function createStaffShowtime(showtime) {
+  return send("POST", "/staff/showtimes", showtime);
+}
+
+export function updateStaffShowtime(id, showtime) {
+  return send("PUT", `/staff/showtimes/${id}`, showtime);
+}
+
+export function deleteStaffShowtime(id) {
+  return send("DELETE", `/staff/showtimes/${id}`);
+}
+
+export function fetchShowtimeReservations(showtimeId) {
+  return send("GET", `/staff/showtimes/${showtimeId}/reservations`);
+}
+
+export function changeReservationSeats(reservationId, seatIds) {
+  return send("PUT", `/staff/reservations/${reservationId}/seats`, { seatIds });
+}
+
+export function cancelReservation(reservationId) {
+  return send("POST", `/staff/reservations/${reservationId}/cancel`, {});
+}
