@@ -109,7 +109,9 @@ export function createEmployeeRouter(pool, requireAuth, requireRole) {
         `SELECT r.id,
                 r.status,
                 r.showtime_id,
-                s.room_id,
+               r.user_id,
+               r.loyalty_discount_applied,
+               s.room_id,
                 (${NOT_STARTED}) AS not_started,
                 (${ACTIVE_RESERVATION}) AS is_active
          FROM reservations r
@@ -260,15 +262,39 @@ export function createEmployeeRouter(pool, requireAuth, requireRole) {
             "SELECT MIN(purchased_at) AS purchased_at FROM tickets WHERE reservation_id = $1",
             [reservationId],
           );
+          const discountCount = reservation.loyalty_discount_applied
+            ? 1
+            : reservation.user_id === null
+              ? Math.floor(ticketTypes.length / 10)
+              : 0;
+          const discountSeatIds = ticketTypes
+            .map((type, index) => ({ type, seatId: seatIds[index] }))
+            .sort(
+              (left, right) =>
+                ["normal", "child", "wheelchair"].indexOf(left.type) -
+                  ["normal", "child", "wheelchair"].indexOf(right.type) ||
+                left.seatId - right.seatId,
+            )
+            .slice(0, discountCount)
+            .map(({ seatId }) => seatId);
           await client.query("DELETE FROM tickets WHERE reservation_id = $1", [
             reservationId,
           ]);
           await client.query(
-            `INSERT INTO tickets (reservation_id, seat_id, ticket_type, child_discount, purchased_at)
+            `INSERT INTO tickets (
+               reservation_id, seat_id, ticket_type, child_discount,
+               tenth_ticket_discount, purchased_at
+             )
              SELECT $1, seat_id, ticket_type, ticket_type = 'child',
-                    COALESCE($4::timestamp, NOW())
+                    seat_id = ANY($5::int[]), COALESCE($4::timestamp, NOW())
              FROM UNNEST($2::int[], $3::varchar[]) AS selected(seat_id, ticket_type)`,
-            [reservationId, seatIds, ticketTypes, old.rows[0]?.purchased_at ?? null],
+            [
+              reservationId,
+              seatIds,
+              ticketTypes,
+              old.rows[0]?.purchased_at ?? null,
+              discountSeatIds,
+            ],
           );
         }
       });
@@ -298,6 +324,19 @@ export function createEmployeeRouter(pool, requireAuth, requireRole) {
         ]);
         await client.query(
           "UPDATE reservations SET status = 'cancelled' WHERE id = $1",
+          [reservationId],
+        );
+        await client.query(
+          `UPDATE users
+           SET loyalty_discount_status = CASE
+                 WHEN r.loyalty_discount_earned_in_reservation THEN 'none'
+                 ELSE 'available'
+               END,
+               loyalty_discount_reservation_id = NULL
+           FROM reservations r
+           WHERE loyalty_discount_status = 'reserved'
+             AND loyalty_discount_reservation_id = r.id
+             AND r.id = $1`,
           [reservationId],
         );
       });

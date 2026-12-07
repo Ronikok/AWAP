@@ -51,42 +51,267 @@ function getTicketTypes(seatIds, ticketCounts, wheelchairSeatIds) {
   });
 }
 
-function calculateTicketTotalCents(ticketTypes, ticketPriceCents) {
-  const normalTickets = ticketTypes.filter(
-    (ticketType) => ticketType === "normal",
-  ).length;
-  const childTickets = ticketTypes.filter(
-    (ticketType) => ticketType === "child",
-  ).length;
-  const tenthTicketDiscountCount = Math.floor(ticketTypes.length / 10);
-  const normalDiscountCount = Math.min(tenthTicketDiscountCount, normalTickets);
-  const childDiscountCount = Math.min(
-    tenthTicketDiscountCount - normalDiscountCount,
-    childTickets,
+function calculateTicketTotalCents(
+  ticketTypes,
+  ticketPriceCents,
+  { loyaltyDiscount = false, guestBulkDiscount = false } = {},
+) {
+  const ticketPrices = ticketTypes.map((ticketType) =>
+    ticketType === "child"
+      ? Math.round(ticketPriceCents / 2)
+      : ticketPriceCents,
   );
-  const childTicketPriceCents = Math.round(ticketPriceCents / 2);
-  const ticketTotal = ticketTypes.reduce(
-    (total, ticketType) =>
-      total +
-      (ticketType === "child"
-        ? Math.round(ticketPriceCents / 2)
-        : ticketPriceCents),
-    0,
+  const ticketTotal = ticketPrices.reduce((total, price) => total + price, 0);
+
+  if (loyaltyDiscount) {
+    const discountedTicketIndex = ticketTypes.findIndex(
+      (ticketType) => ticketType === "normal",
+    );
+    const eligibleIndex =
+      discountedTicketIndex >= 0
+        ? discountedTicketIndex
+        : ticketTypes.findIndex((ticketType) => ticketType === "child");
+    const finalIndex =
+      eligibleIndex >= 0
+        ? eligibleIndex
+        : ticketTypes.findIndex((ticketType) => ticketType === "wheelchair");
+    return finalIndex >= 0
+      ? ticketTotal - Math.round(ticketPrices[finalIndex] / 2)
+      : ticketTotal;
+  }
+
+  if (!guestBulkDiscount) return ticketTotal;
+
+  const discountCount = Math.floor(ticketTypes.length / 10);
+  const normalDiscountCount = Math.min(
+    discountCount,
+    ticketTypes.filter((ticketType) => ticketType === "normal").length,
+  );
+  const childDiscountCount = Math.min(
+    discountCount - normalDiscountCount,
+    ticketTypes.filter((ticketType) => ticketType === "child").length,
+  );
+  const wheelchairDiscountCount = Math.min(
+    discountCount - normalDiscountCount - childDiscountCount,
+    ticketTypes.filter((ticketType) => ticketType === "wheelchair").length,
   );
   return (
     ticketTotal -
     normalDiscountCount * Math.round(ticketPriceCents / 2) -
-    childDiscountCount * Math.round(childTicketPriceCents / 2)
+    childDiscountCount * Math.round(Math.round(ticketPriceCents / 2) / 2) -
+    wheelchairDiscountCount * Math.round(ticketPriceCents / 2)
   );
+}
+
+function canRedeemLoyaltyDiscount(loyaltyState, ticketCount) {
+  return (
+    loyaltyState?.loyalty_discount_status === "available" ||
+    (loyaltyState?.loyalty_discount_status === "none" &&
+      loyaltyState.loyalty_progress + ticketCount >= 10)
+  );
+}
+
+async function ensureLoyaltyColumns(pool) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `ALTER TABLE users
+         ADD COLUMN IF NOT EXISTS loyalty_progress SMALLINT NOT NULL DEFAULT 0,
+         ADD COLUMN IF NOT EXISTS loyalty_discount_status VARCHAR(12) NOT NULL DEFAULT 'none',
+         ADD COLUMN IF NOT EXISTS loyalty_discount_reservation_id INTEGER,
+         ADD COLUMN IF NOT EXISTS loyalty_progress_version SMALLINT NOT NULL DEFAULT 1`,
+    );
+    await client.query(
+      `ALTER TABLE reservations
+         ADD COLUMN IF NOT EXISTS loyalty_discount_applied BOOLEAN NOT NULL DEFAULT FALSE,
+         ADD COLUMN IF NOT EXISTS loyalty_discount_earned_in_reservation BOOLEAN NOT NULL DEFAULT FALSE`,
+    );
+
+    await client.query(
+      `WITH paid_tickets AS (
+         SELECT u.id AS user_id, COUNT(rs.seat_id)::int AS total
+         FROM users u
+         LEFT JOIN reservations r
+           ON r.status = 'paid'
+          AND (r.user_id = u.id OR (
+            r.user_id IS NULL
+            AND LOWER(r.customer_email) = LOWER(u.email)
+          ))
+         LEFT JOIN reservation_seats rs ON rs.reservation_id = r.id
+         GROUP BY u.id
+       )
+       UPDATE users u
+       SET loyalty_progress = CASE
+             WHEN u.loyalty_discount_status = 'none'
+               THEN LEAST(paid_tickets.total, 10)::smallint
+             ELSE 10
+           END,
+           loyalty_discount_status = CASE
+             WHEN u.loyalty_discount_status = 'none'
+                  AND paid_tickets.total >= 10 THEN 'available'
+             ELSE u.loyalty_discount_status
+           END,
+           loyalty_progress_version = 2
+       FROM paid_tickets
+       WHERE u.id = paid_tickets.user_id
+         AND u.loyalty_progress_version < 2`,
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function releaseLoyaltyDiscount(client, reservationId) {
+  await client.query(
+    `UPDATE users u
+     SET loyalty_discount_status = CASE
+           WHEN r.loyalty_discount_earned_in_reservation THEN 'none'
+           ELSE 'available'
+         END,
+         loyalty_discount_reservation_id = NULL
+     FROM reservations r
+     WHERE loyalty_discount_status = 'reserved'
+       AND u.loyalty_discount_reservation_id = r.id
+       AND r.id = $1`,
+    [reservationId],
+  );
+}
+
+async function completePaidReservation(
+  client,
+  reservationId,
+  sessionId = null,
+  paymentIntent = null,
+) {
+  const paidResult = await client.query(
+    `UPDATE reservations
+     SET status = 'paid',
+         stripe_checkout_session_id = COALESCE($1, stripe_checkout_session_id),
+         stripe_payment_intent_id = COALESCE($2, stripe_payment_intent_id)
+     WHERE id = $3
+       AND status IN ('pending_payment', 'expired')
+     RETURNING id, user_id, customer_email, loyalty_discount_applied`,
+    [sessionId, paymentIntent, reservationId],
+  );
+  if (paidResult.rows.length === 0) return false;
+
+  const reservation = paidResult.rows[0];
+  const ticketCountResult = await client.query(
+    `SELECT COUNT(*)::int AS total
+     FROM reservation_seats
+     WHERE reservation_id = $1`,
+    [reservationId],
+  );
+  const paidTicketCount = ticketCountResult.rows[0].total;
+  await client.query(
+    `INSERT INTO tickets (
+       reservation_id, seat_id, ticket_type, child_discount, tenth_ticket_discount
+     )
+     SELECT reservation_id,
+            seat_id,
+            ticket_type,
+            ticket_type = 'child',
+            CASE
+              WHEN loyalty_discount_applied THEN discount_rank = 1
+              WHEN user_id IS NULL THEN discount_rank <= ticket_count / 10
+              ELSE FALSE
+            END
+     FROM (
+       SELECT rs.reservation_id,
+              rs.seat_id,
+              rs.ticket_type,
+              r.user_id,
+              r.loyalty_discount_applied,
+              ROW_NUMBER() OVER (
+                PARTITION BY rs.reservation_id
+                ORDER BY CASE rs.ticket_type
+                           WHEN 'normal' THEN 0
+                           WHEN 'child' THEN 1
+                           ELSE 2
+                         END,
+                         rs.seat_id
+              ) AS discount_rank,
+              COUNT(*) OVER (PARTITION BY rs.reservation_id) AS ticket_count
+       FROM reservation_seats rs
+       JOIN reservations r ON r.id = rs.reservation_id
+       WHERE rs.reservation_id = $1
+     ) selected_tickets
+     ON CONFLICT (reservation_id, seat_id) DO NOTHING`,
+    [reservationId],
+  );
+
+  let loyaltyUserId = reservation.user_id;
+  if (!loyaltyUserId) {
+    const userResult = await client.query(
+      "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+      [reservation.customer_email],
+    );
+    loyaltyUserId = userResult.rows[0]?.id;
+  }
+
+  if (loyaltyUserId) {
+    if (reservation.loyalty_discount_applied) {
+      await client.query(
+        `UPDATE users
+         SET loyalty_progress = LEAST(
+               GREATEST(loyalty_progress + $2 - 10, 0),
+               10
+             ),
+             loyalty_discount_status = CASE
+               WHEN GREATEST(loyalty_progress + $2 - 10, 0) >= 10
+                 THEN 'available'
+               ELSE 'none'
+             END,
+             loyalty_discount_reservation_id = NULL
+         WHERE id = $1
+           AND loyalty_discount_status IN ('reserved', 'available')
+         AND loyalty_discount_reservation_id = $3`,
+        [loyaltyUserId, paidTicketCount, reservationId],
+      );
+    } else {
+      await client.query(
+        `UPDATE users
+         SET loyalty_progress = LEAST(loyalty_progress + $2, 10),
+             loyalty_discount_status = CASE
+               WHEN loyalty_progress + $2 >= 10 THEN 'available'
+               ELSE 'none'
+             END
+         WHERE id = $1
+           AND loyalty_discount_status = 'none'`,
+        [loyaltyUserId, paidTicketCount],
+      );
+    }
+  }
+  return true;
 }
 
 async function expirePendingReservations() {
   try {
     await pool.query(
-      `UPDATE reservations
-       SET status = 'expired'
-       WHERE status = 'pending_payment'
-         AND expires_at <= NOW()`,
+      `WITH expired AS (
+         UPDATE reservations
+         SET status = 'expired'
+         WHERE status = 'pending_payment'
+           AND expires_at <= NOW()
+        RETURNING id, stripe_checkout_session_id,
+                  loyalty_discount_earned_in_reservation
+       )
+       UPDATE users u
+       SET loyalty_discount_status = CASE
+             WHEN expired.loyalty_discount_earned_in_reservation THEN 'none'
+             ELSE 'available'
+           END,
+           loyalty_discount_reservation_id = NULL
+       FROM expired
+       WHERE loyalty_discount_status = 'reserved'
+         AND u.loyalty_discount_reservation_id = expired.id
+         AND expired.stripe_checkout_session_id IS NULL`,
     );
   } catch (error) {
     console.error("Failed to expire pending reservations:", error);
@@ -117,7 +342,7 @@ app.use(
 );
 
 // Authentication + role-based access (see auth.js and admin.js)
-const { authRouter, requireAuth, requireRole } = createAuth(pool);
+const { authRouter, requireAuth, optionalAuth, requireRole } = createAuth(pool);
 app.use("/api/auth", authRouter);
 app.use("/api/admin", createAdminRouter(pool, requireAuth, requireRole));
 app.use("/api/admin", createOwnerRouter(pool, requireAuth, requireRole));
@@ -446,7 +671,7 @@ app.get("/api/showtimes/:id/seats", async (req, res) => {
 
 //stripe
 
-app.post("/api/checkout-sessions", async (req, res) => {
+app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
   try {
     if (!stripe) {
       return res.status(503).json({ error: "Stripe is not configured" });
@@ -454,15 +679,18 @@ app.post("/api/checkout-sessions", async (req, res) => {
 
     const showtimeId = Number(req.body.showtimeId);
     const seatIds = req.body.seatIds;
-    const customerName = req.body.customerName;
-    const email = req.body.email;
+    const customerName = req.user?.name ?? req.body.customerName;
+    const email = req.user?.email ?? req.body.email;
     const ticketCounts = req.body.ticketCounts;
+    const useLoyaltyDiscount = req.body.useLoyaltyDiscount ?? false;
 
     if (
       !Number.isInteger(showtimeId) ||
       !Array.isArray(seatIds) ||
       seatIds.length === 0 ||
-      !seatIds.every((seatId) => Number.isInteger(seatId))
+      !seatIds.every((seatId) => Number.isInteger(seatId)) ||
+      typeof useLoyaltyDiscount !== "boolean" ||
+      (useLoyaltyDiscount && !req.user)
     ) {
       return res.status(400).json({
         error: "Showtime or seat selection is invalid",
@@ -504,9 +732,21 @@ app.post("/api/checkout-sessions", async (req, res) => {
     let showtime;
     let reservationId;
     let totalCents;
+    let loyaltyState = null;
 
     try {
       await client.query("BEGIN");
+      if (req.user) {
+        const loyaltyResult = await client.query(
+          `SELECT loyalty_progress, loyalty_discount_status
+           FROM users
+           WHERE id = $1
+           FOR UPDATE`,
+          [req.user.id],
+        );
+        loyaltyState = loyaltyResult.rows[0];
+      }
+
       const showtimeResult = await client.query(
         `SELECT s.id AS showtime_id,
                 s.ticket_price,
@@ -579,6 +819,20 @@ app.post("/api/checkout-sessions", async (req, res) => {
         wheelchairSeatIds,
       );
 
+      const earnedLoyaltyDiscount =
+        useLoyaltyDiscount &&
+        loyaltyState?.loyalty_discount_status === "none";
+      if (
+        useLoyaltyDiscount &&
+        !canRedeemLoyaltyDiscount(loyaltyState, ticketTypes.length)
+      ) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          error:
+            "Your loyalty discount is unavailable or this booking does not complete the required ten tickets",
+        });
+      }
+
       const takenResult = await client.query(
         `SELECT rs.seat_id
          FROM reservation_seats rs
@@ -599,14 +853,27 @@ app.post("/api/checkout-sessions", async (req, res) => {
       }
 
       const ticketPriceCents = Math.round(Number(showtime.ticket_price) * 100);
-      totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents);
+      totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents, {
+        loyaltyDiscount: useLoyaltyDiscount,
+        guestBulkDiscount: !req.user,
+      });
 
       const reservationResult = await client.query(
         `INSERT INTO reservations (
-          customer_name, customer_email, showtime_id, expires_at, total_price
-        ) VALUES ($1, $2, $3, NOW() + INTERVAL '15 minutes', $4)
+          user_id, customer_name, customer_email, showtime_id, expires_at,
+          total_price, loyalty_discount_applied,
+          loyalty_discount_earned_in_reservation
+        ) VALUES ($1, $2, $3, $4, NOW() + INTERVAL '36 minutes', $5, $6, $7)
         RETURNING id`,
-        [customerName.trim(), email, showtimeId, totalCents / 100],
+        [
+          req.user?.id ?? null,
+          customerName.trim(),
+          email,
+          showtimeId,
+          totalCents / 100,
+          useLoyaltyDiscount,
+          earnedLoyaltyDiscount,
+        ],
       );
       reservationId = reservationResult.rows[0].id;
 
@@ -616,6 +883,15 @@ app.post("/api/checkout-sessions", async (req, res) => {
          FROM UNNEST($2::int[], $3::varchar[]) AS selected(seat_id, ticket_type)`,
         [reservationId, uniqueSeatIds, ticketTypes],
       );
+      if (useLoyaltyDiscount) {
+        await client.query(
+          `UPDATE users
+           SET loyalty_discount_status = 'reserved',
+               loyalty_discount_reservation_id = $2
+           WHERE id = $1`,
+          [req.user.id, reservationId],
+        );
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -628,6 +904,7 @@ app.post("/api/checkout-sessions", async (req, res) => {
     try {
       session = await stripe.checkout.sessions.create({
         mode: "payment",
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
         customer_email: email,
         line_items: [
           {
@@ -648,10 +925,21 @@ app.post("/api/checkout-sessions", async (req, res) => {
         },
       });
     } catch (error) {
-      await pool.query(
-        "UPDATE reservations SET status = 'cancelled' WHERE id = $1 AND status = 'pending_payment'",
-        [reservationId],
-      );
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "UPDATE reservations SET status = 'cancelled' WHERE id = $1 AND status = 'pending_payment'",
+          [reservationId],
+        );
+        await releaseLoyaltyDiscount(client, reservationId);
+        await client.query("COMMIT");
+      } catch (releaseError) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("Failed to release loyalty discount:", releaseError);
+      } finally {
+        client.release();
+      }
       throw error;
     }
 
@@ -712,29 +1000,18 @@ async function handleStripeWebhook(req, res) {
       (event.type !== "checkout.session.completed" ||
         session.payment_status === "paid")
     ) {
-      const paidResult = await client.query(
-        `UPDATE reservations
-         SET status = 'paid', stripe_payment_intent_id = $1
-         WHERE id = $2
-           AND status = 'pending_payment'
-           AND expires_at > NOW()
-         RETURNING id`,
-        [session.payment_intent || null, reservationId],
+      const completed = await completePaidReservation(
+        client,
+        reservationId,
+        null,
+        session.payment_intent || null,
       );
-      if (paidResult.rows.length > 0) {
-        await client.query(
-          `INSERT INTO tickets (reservation_id, seat_id, ticket_type, child_discount)
-           SELECT reservation_id, seat_id, ticket_type, ticket_type = 'child'
-           FROM reservation_seats
-           WHERE reservation_id = $1
-           ON CONFLICT (reservation_id, seat_id) DO NOTHING`,
-          [reservationId],
-        );
-      } else {
+      if (!completed) {
         await client.query(
           "UPDATE reservations SET status = 'expired' WHERE id = $1 AND status = 'pending_payment'",
           [reservationId],
         );
+        await releaseLoyaltyDiscount(client, reservationId);
       }
     }
 
@@ -752,6 +1029,7 @@ async function handleStripeWebhook(req, res) {
          WHERE id = $1 AND status = 'pending_payment'`,
         [reservationId, event.type],
       );
+      await releaseLoyaltyDiscount(client, reservationId);
     }
 
     await client.query("COMMIT");
@@ -768,13 +1046,15 @@ async function handleStripeWebhook(req, res) {
 
 app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
   const { showtimeId, seatIds, ticketCounts } = req.body;
+  const useLoyaltyDiscount = req.body.useLoyaltyDiscount ?? false;
 
   if (
     !Number.isInteger(Number(showtimeId)) ||
     !Array.isArray(seatIds) ||
     seatIds.length === 0 ||
     seatIds.some((id) => !Number.isInteger(id)) ||
-    !hasValidTicketCounts(ticketCounts)
+    !hasValidTicketCounts(ticketCounts) ||
+    typeof useLoyaltyDiscount !== "boolean"
   ) {
     return res.status(400).json({ error: "Invalid request body" });
   }
@@ -786,6 +1066,14 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const loyaltyResult = await client.query(
+      `SELECT loyalty_progress, loyalty_discount_status
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [req.user.id],
+    );
+    const loyaltyState = loyaltyResult.rows[0];
 
     const showtimeResult = await client.query(
       `SELECT s.id AS showtime_id,
@@ -857,6 +1145,19 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
       ticketCounts,
       wheelchairSeatIds,
     );
+    if (
+      useLoyaltyDiscount &&
+      !canRedeemLoyaltyDiscount(loyaltyState, ticketTypes.length)
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error:
+          "Your loyalty discount is unavailable or this booking does not complete the required ten tickets",
+      });
+    }
+    const earnedLoyaltyDiscount =
+      useLoyaltyDiscount &&
+      loyaltyState?.loyalty_discount_status === "none";
 
     const takenResult = await client.query(
       `SELECT rs.seat_id
@@ -878,7 +1179,9 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
     }
 
     const ticketPriceCents = Math.round(Number(showtime.ticket_price) * 100);
-    const totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents);
+    const totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents, {
+      loyaltyDiscount: useLoyaltyDiscount,
+    });
 
     const reservationResult = await client.query(
       `INSERT INTO reservations (
@@ -888,9 +1191,11 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
          showtime_id,
          expires_at,
          total_price,
-         status
+         status,
+         loyalty_discount_applied,
+         loyalty_discount_earned_in_reservation
        )
-      VALUES ($1, $2, $3, $4, $5, $6, 'pending_payment')
+      VALUES ($1, $2, $3, $4, $5, $6, 'pending_payment', $7, $8)
        RETURNING id`,
       [
         req.user.id,
@@ -899,6 +1204,8 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
         showtimeId,
         expiresAt,
         totalCents / 100,
+        useLoyaltyDiscount,
+        earnedLoyaltyDiscount,
       ],
     );
 
@@ -910,6 +1217,15 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
        FROM UNNEST($2::int[], $3::varchar[]) AS selected(seat_id, ticket_type)`,
       [reservationId, uniqueSeatIds, ticketTypes],
     );
+    if (useLoyaltyDiscount) {
+      await client.query(
+        `UPDATE users
+         SET loyalty_discount_status = 'reserved',
+             loyalty_discount_reservation_id = $2
+         WHERE id = $1`,
+        [req.user.id, reservationId],
+      );
+    }
     await client.query("COMMIT");
     return res.status(201).json({
       reservationId,
@@ -921,6 +1237,62 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
     return res.status(500).json({ error: "Failed to reserve seats" });
   } finally {
     client.release();
+  }
+});
+
+app.get("/api/reservations/:id/payment-status", async (req, res) => {
+  const reservationId = Number(req.params.id);
+  const sessionId = req.query.session_id;
+
+  if (!Number.isInteger(reservationId) || typeof sessionId !== "string") {
+    return res.status(400).json({ error: "Invalid payment status request" });
+  }
+  if (!stripe) {
+    return res.status(503).json({ error: "Stripe is not configured" });
+  }
+
+  try {
+    const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
+    if (Number(checkoutSession.metadata?.reservationId) !== reservationId) {
+      return res.status(404).json({ error: "Payment session not found" });
+    }
+
+    if (checkoutSession.payment_status === "paid") {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await completePaidReservation(
+          client,
+          reservationId,
+          sessionId,
+          checkoutSession.payment_intent || null,
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    const { rows } = await pool.query(
+      "SELECT status FROM reservations WHERE id = $1",
+      [reservationId],
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Reservation not found" });
+    }
+    res.json({
+      status: rows[0].status,
+      paymentStatus: checkoutSession.payment_status,
+    });
+  } catch (error) {
+    if (error.type === "StripeInvalidRequestError") {
+      return res.status(404).json({ error: "Payment session not found" });
+    }
+    console.error("Failed to verify reservation payment:", error);
+    res.status(500).json({ error: "Failed to verify payment" });
   }
 });
 
@@ -947,28 +1319,12 @@ app.get("/api/reservations/:id/ticket", async (req, res) => {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const paidResult = await client.query(
-          `UPDATE reservations
-           SET status = 'paid',
-               stripe_checkout_session_id = $1,
-               stripe_payment_intent_id = $2
-           WHERE id = $3
-             AND status = 'pending_payment'
-             AND expires_at > NOW()
-           RETURNING id`,
-          [sessionId, checkoutSession.payment_intent || null, reservationId],
+        await completePaidReservation(
+          client,
+          reservationId,
+          sessionId,
+          checkoutSession.payment_intent || null,
         );
-
-        if (paidResult.rows.length > 0) {
-          await client.query(
-            `INSERT INTO tickets (reservation_id, seat_id, ticket_type, child_discount)
-             SELECT reservation_id, seat_id, ticket_type, ticket_type = 'child'
-             FROM reservation_seats
-             WHERE reservation_id = $1
-             ON CONFLICT (reservation_id, seat_id) DO NOTHING`,
-            [reservationId],
-          );
-        }
 
         await client.query("COMMIT");
       } catch (error) {
@@ -1165,6 +1521,7 @@ app.use((error, _req, res, next) => {
 
 // Make sure the front page columns exist before taking requests
 await ensureFeaturedColumns(pool);
+await ensureLoyaltyColumns(pool);
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`Backend listening on port ${port}`);
