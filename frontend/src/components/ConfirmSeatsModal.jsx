@@ -37,7 +37,7 @@ export default function ConfirmSeatsModal({
   const childDiscountCount = Math.min(
     tenthTicketDiscountCount - normalDiscountCount,
     ticketCounts.child,
-  );
+    );
   const tenthTicketDiscountCents =
     normalDiscountCount * Math.round(ticketPriceCents / 2) +
     childDiscountCount * Math.round(Math.round(ticketPriceCents / 2) / 2);

@@ -1,12 +1,10 @@
 .movie-media-carousel {
   width: 100%;
   max-width: 100%;
-  margin: 1.5rem auto;
 }
 
 .movie-media-stage {
   max-width: 100%;
-  margin: 0 auto;
   transition:
     width 900ms ease,
     height 900ms ease;
@@ -33,33 +31,17 @@
   background: #101010;
 }
 
-.movie-media-video-frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
 .movie-media-image {
-  display: grid;
-  place-items: center;
   background: #101010;
-}
-
-.movie-media-image img {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
 }
 
 .movie-media-thumbnails {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
   gap: 8px;
-  width: min(400px, calc(100vw - 32px));
-  height: 82px;
+  width: min(460px, calc(100vw - 32px));
+  height: 94px;
   margin-right: auto;
   margin-left: auto;
 }
@@ -70,43 +52,32 @@
 }
 
 .movie-media-thumbnail-track {
-  display: flex;
   width: max-content;
-  gap: 8px;
   transition: transform 450ms ease;
 }
 
 .movie-media-thumbnails .movie-media-thumbnail {
-  flex: 0 0 88px;
-  width: 88px;
-  height: 66px;
+  flex: 0 0 100px;
+  width: 100px;
+  height: 76px;
 }
 
 .movie-media-thumbnail-control {
   width: 32px;
-  height: 44px;
+  height: 48px;
   padding: 0;
   line-height: 1;
 }
 
-.movie-media-thumbnail-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .movie-media-thumbnail-video {
-  display: grid;
   width: 100%;
   height: 100%;
-  place-items: center;
   background: #101010;
   color: white;
   font-size: 0.8rem;
 }
 .movie-page {
-  width: min(calc(100% - 40px), 1080px);
+  width: min(calc(100% - 48px), 1240px);
   margin: 0 auto;
   padding: clamp(2rem, 5vw, 4.5rem) 0 5rem;
   color: #f7f4ef;
@@ -122,10 +93,7 @@
 
 .movie-page-hero {
   position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 9%);
   border-radius: 1rem;
@@ -135,15 +103,10 @@
   box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 22%);
 }
 
-.movie-page-heading {
-  width: 100%;
-  text-align: center;
-}
-
 .movie-page-eyebrow {
   margin: 0 0 0.55rem;
   color: #d6b45e;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -152,19 +115,14 @@
 .movie-page-heading h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(2.15rem, 5vw, 3.8rem);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .movie-page-facts {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1rem;
   color: #d2cdca;
-  font-size: 0.9rem;
+  font-size: 0.98rem;
 }
 
 .movie-page-facts span {
@@ -181,6 +139,10 @@
 
 .movie-page-hero .movie-media-carousel {
   margin: 0;
+}
+
+.movie-page-hero .movie-media-stage {
+  max-width: min(100%, 820px);
 }
 
 .movie-page-trailer-link {
@@ -210,7 +172,7 @@
 .movie-page-section-heading h2 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
 }
 
 .movie-page-description {
@@ -222,9 +184,8 @@
 
 .movie-page-description > p {
   max-width: 75ch;
-  margin: 0;
   color: #d5d0ce;
-  font-size: 1rem;
+  font-size: 1.08rem;
   line-height: 1.8;
 }
 
@@ -235,26 +196,21 @@
 .movie-page-info-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1.25rem 2rem;
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
+  gap: 1.5rem 2.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
   border-top: 1px solid rgb(255 255 255 / 10%);
-}
-
-.movie-page-info-facts div {
-  display: grid;
-  gap: 0.25rem;
 }
 
 .movie-page-info-facts span,
 .movie-page-muted {
   color: #aaa4a1;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
 }
 
 .movie-page-info-facts strong {
   color: #f5f0e9;
-  font-size: 0.95rem;
+  font-size: 1.02rem;
   line-height: 1.5;
 }
 
@@ -262,17 +218,9 @@
   grid-column: 1 / -1;
 }
 
-.movie-page-screening-list {
-  display: grid;
-  gap: 0.75rem;
-}
-
 .movie-page-screening {
-  display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 1rem 1.25rem;
+  padding: 1.15rem 1.5rem;
   border: 1px solid rgb(255 255 255 / 9%);
   border-radius: 0.7rem;
   background: #252324;
@@ -295,32 +243,30 @@
   padding-right: 1rem;
   border-right: 1px solid rgb(255 255 255 / 12%);
   color: #bdb6b2;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   text-transform: uppercase;
 }
 
 .movie-page-screening-date strong {
   color: #f5f0e9;
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   line-height: 1.1;
 }
 
 .movie-page-screening-details {
-  display: grid;
-  gap: 0.25rem;
   min-width: 0;
 }
 
 .movie-page-screening-details strong {
   color: #fff;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
 }
 
 .movie-page-screening-details span {
   overflow: hidden;
   color: #bdb6b2;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   text-overflow: ellipsis;
 }
 
@@ -335,15 +281,9 @@
   text-transform: uppercase;
 }
 
-.movie-page-screening-action {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
 .movie-page-screening-action > strong {
   color: #e8cf8a;
-  font-size: 1.05rem;
+  font-size: 1.12rem;
   white-space: nowrap;
 }
 
@@ -372,7 +312,7 @@
 
 @media (max-width: 650px) {
   .movie-page {
-    width: min(calc(100% - 24px), 1080px);
+    width: min(calc(100% - 24px), 1240px);
     padding-top: 1.5rem;
   }
 

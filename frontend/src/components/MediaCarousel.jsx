@@ -19,17 +19,17 @@ export default function MediaCarousel({ mediaItems = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [thumbnailStart, setThumbnailStart] = useState(0);
   const [dimensions, setDimensions] = useState({
-    width: 700,
-    height: (700 * 9) / 16,
+    width: 820,
+    height: (820 * 9) / 16,
   });
   const activeItem = mediaItems[activeIndex];
   const maxWidth = Math.min(
-    700,
-    typeof window === "undefined" ? 700 : window.innerWidth - 40,
+    820,
+    typeof window === "undefined" ? 820 : window.innerWidth - 40,
   );
   const maxHeight = Math.min(
     (typeof window === "undefined" ? 800 : window.innerHeight) * 0.6,
-    480,
+    520,
   );
   const activeImageRef = useRef(null);
   const visibleThumbnailCount = 3;
@@ -88,9 +88,12 @@ export default function MediaCarousel({ mediaItems = [] }) {
   if (mediaItems.length === 0) return null;
 
   return (
-    <section className="movie-media-carousel mx-auto" aria-label="Movie media">
+    <section
+      className="movie-media-carousel mx-auto my-4"
+      aria-label="Movie media"
+    >
       <div
-        className="movie-media-stage"
+        className="movie-media-stage mx-auto"
         style={{
           width: `${dimensions.width}px`,
           height: `${dimensions.height}px`,
@@ -111,14 +114,14 @@ export default function MediaCarousel({ mediaItems = [] }) {
                     <iframe
                       src={item.src}
                       title={item.title}
-                      className="movie-media-video-frame"
+                      className="movie-media-video-frame d-block w-100 h-100 border-0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       referrerPolicy="strict-origin-when-cross-origin"
                       allowFullScreen
                     />
                   </div>
                 ) : (
-                  <div className="movie-media-image">
+                  <div className="movie-media-image d-flex align-items-center justify-content-center">
                     <img
                       src={item.src}
                       alt={item.title}
@@ -130,6 +133,7 @@ export default function MediaCarousel({ mediaItems = [] }) {
                         width: `${dimensions.width}px`,
                         height: `${dimensions.height}px`,
                       }}
+                      className="d-block mw-100 mh-100 object-fit-contain"
                     />
                   </div>
                 )}
@@ -179,9 +183,9 @@ export default function MediaCarousel({ mediaItems = [] }) {
           </button>
           <div className="movie-media-thumbnail-viewport">
             <div
-              className="movie-media-thumbnail-track"
+              className="movie-media-thumbnail-track d-flex gap-2"
               style={{
-                transform: `translateX(-${thumbnailStart * 96}px)`,
+                transform: `translateX(-${thumbnailStart * 108}px)`,
               }}
               role="group"
               aria-label="Choose movie media"
@@ -203,10 +207,12 @@ export default function MediaCarousel({ mediaItems = [] }) {
                     <img
                       src={item.thumbnail || item.src}
                       alt=""
-                      className="movie-media-thumbnail-image"
+                      className="movie-media-thumbnail-image d-block w-100 h-100 object-fit-cover"
                     />
                   ) : (
-                    <span className="movie-media-thumbnail-video">Trailer</span>
+                    <span className="movie-media-thumbnail-video d-flex align-items-center justify-content-center">
+                      Trailer
+                    </span>
                   )}
                 </button>
               ))}
