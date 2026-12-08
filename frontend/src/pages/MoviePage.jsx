@@ -173,11 +173,11 @@ export default function MoviePage() {
     <main className="movie-page">
       {movieError && <p className="movie-page-error">{movieError}</p>}
 
-      <section className="movie-page-hero">
-        <div className="movie-page-heading">
+      <section className="movie-page-hero d-flex flex-column align-items-center gap-4">
+        <div className="movie-page-heading w-100 text-center">
           <p className="movie-page-eyebrow">Cinema RIO · Movie guide</p>
           <h1>{movieDetails?.title || "Loading movie…"}</h1>
-          <div className="movie-page-facts">
+          <div className="movie-page-facts d-flex justify-content-center flex-wrap gap-2 mt-3">
             {runtime && <span>{runtime}</span>}
             {movieDetails?.age_rating && (
               <span className="movie-page-rating">
@@ -205,26 +205,26 @@ export default function MoviePage() {
         </div>
         <div className="movie-page-description">
           {movieDetails?.description ? (
-            <p>{movieDetails.description}</p>
+            <p className="mb-0">{movieDetails.description}</p>
           ) : (
-            <p className="movie-page-muted">
+            <p className="movie-page-muted mb-0">
               No description is available for this movie.
             </p>
           )}
           <div className="movie-page-info-facts">
             {runtime && (
-              <div>
+              <div className="d-grid gap-1">
                 <span>Runtime</span>
                 <strong>{runtime}</strong>
               </div>
             )}
             {movieDetails?.age_rating && (
-              <div>
+              <div className="d-grid gap-1">
                 <span>Age rating</span>
                 <strong>{movieDetails.age_rating}</strong>
               </div>
             )}
-            <div>
+            <div className="d-grid gap-1">
               <span>Finnish premiere</span>
               {premiereDate ? (
                 <strong>{premiereDate}</strong>
@@ -233,19 +233,19 @@ export default function MoviePage() {
               )}
             </div>
             {movieDetails?.genres?.length > 0 && (
-              <div>
+              <div className="d-grid gap-1">
                 <span>Genre</span>
                 <strong>{movieDetails.genres.join(", ")}</strong>
               </div>
             )}
             {movieDetails?.director && (
-              <div>
-                <span>Director</span>
+              <div className="d-grid gap-1">
+                <span>Directed by</span>
                 <strong>{movieDetails.director}</strong>
               </div>
             )}
             {movieDetails?.main_cast?.length > 0 && (
-              <div className="movie-page-cast">
+              <div className="movie-page-cast d-grid gap-1">
                 <span>Main cast</span>
                 <strong>{movieDetails.main_cast.join(" · ")}</strong>
               </div>
@@ -278,11 +278,14 @@ export default function MoviePage() {
             There are no upcoming screenings scheduled right now.
           </p>
         )}
-        <div className="movie-page-screening-list">
+        <div className="movie-page-screening-list d-grid gap-3">
           {showtimes.map((showtime) => {
             const start = new Date(showtime.start_local);
             return (
-              <article className="movie-page-screening" key={showtime.id}>
+              <article
+                className="movie-page-screening d-grid align-items-center gap-4"
+                key={showtime.id}
+              >
                 <div className="movie-page-screening-date">
                   <span>
                     {start.toLocaleDateString("en", { weekday: "short" })}
@@ -294,7 +297,7 @@ export default function MoviePage() {
                     {start.toLocaleDateString("en", { month: "short" })}
                   </span>
                 </div>
-                <div className="movie-page-screening-details">
+                <div className="movie-page-screening-details d-grid gap-1">
                   <strong>
                     {start.toLocaleTimeString("fi-FI", {
                       hour: "2-digit",
@@ -315,7 +318,7 @@ export default function MoviePage() {
                     </span>
                   )}
                 </div>
-                <div className="movie-page-screening-action">
+                <div className="movie-page-screening-action d-flex align-items-center gap-3">
                   <strong>
                     {Number(showtime.ticket_price).toLocaleString("fi-FI", {
                       style: "currency",

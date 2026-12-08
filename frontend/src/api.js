@@ -31,6 +31,15 @@ export function getTicketUrl(reservationId, sessionId) {
   return `${API_ROOT}/reservations/${reservationId}/ticket?${params}`;
 }
 
+export async function fetchReservationPaymentStatus(reservationId, sessionId) {
+  const params = new URLSearchParams({ session_id: sessionId });
+  return readJson(
+    await fetch(
+      `${API_ROOT}/reservations/${reservationId}/payment-status?${params}`,
+    ),
+  );
+}
+
 async function post(path, body) {
   return readJson(
     await fetch(`${API_ROOT}${path}`, {
@@ -63,29 +72,42 @@ export async function startCheckout({
   customerName,
   email,
   ticketCounts,
+  useLoyaltyDiscount,
 }) {
   return readJson(
     await fetch(`${API_ROOT}/checkout-sessions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         showtimeId,
         seatIds,
         customerName,
         email,
         ticketCounts,
+        useLoyaltyDiscount,
       }),
     }),
   );
 }
 
-export async function reserveSeats({ showtimeId, seatIds, ticketCounts }) {
+export async function reserveSeats({
+  showtimeId,
+  seatIds,
+  ticketCounts,
+  useLoyaltyDiscount,
+}) {
   return readJson(
     await fetch(`${API_ROOT}/reservations/reserve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ showtimeId, seatIds, ticketCounts }),
+      body: JSON.stringify({
+        showtimeId,
+        seatIds,
+        ticketCounts,
+        useLoyaltyDiscount,
+      }),
     }),
   );
 }
@@ -148,6 +170,10 @@ export function deleteShowtime(id) {
 
 export function fetchMyReservations() {
   return send("GET", "/profile/reservations");
+}
+
+export function fetchMyLoyalty() {
+  return send("GET", "/profile/loyalty");
 }
 
 export async function fetchMovieById(id) {

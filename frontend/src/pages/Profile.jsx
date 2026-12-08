@@ -7,12 +7,13 @@ import "./profile.css";
 const TEXT = {
   title: "Oma profiili",
   loyaltyTitle: "Kanta-asiakasetu",
-  loyaltyReady: "Ansaitsit 50% alennuksen!",
-  loyaltyEarned: (n) => `Ansaitut alennukset: ${n}`,
+  loyaltyReady:
+    "Sait 50 % alennuksen yhdestä lipusta. Käytä nyt tai säästä myöhemmäksi.",
+  loyaltyReserved: "Alennus on varattu maksamattomaan varaukseen.",
   loyaltyRemaining: (n) =>
     n === 1
-      ? "Vielä 1 50% alennukseen."
-      : `Vielä ${n} varausta 50% alennukseen.`,
+      ? "Vielä 1 maksettu varaus 50 % alennukseen."
+      : `Vielä ${n} maksettua varausta 50 % alennukseen.`,
   reservationsTitle: "Tulevat varaukset",
   empty: "Sinulla ei ole tulevia varauksia.",
   browse: "Selaa näytöksiä",
@@ -51,13 +52,14 @@ function formatExpiry(value) {
 }
 
 function LoyaltyCard({ loyalty }) {
-  const { target, filled, remaining, freeShowingReady, freeShowingsEarned } =
+  const { target, filled, remaining, discountAvailable, discountReserved } =
     loyalty;
+  const discountReady = discountAvailable || discountReserved;
 
   return (
     <section
       className={`profile-panel profile-loyalty ${
-        freeShowingReady ? "is-complete" : ""
+        discountReady ? "is-complete" : ""
       }`}
     >
       <div className="profile-loyalty-head">
@@ -83,15 +85,12 @@ function LoyaltyCard({ loyalty }) {
       </div>
 
       <p className="profile-loyalty-text">
-        {freeShowingReady
+        {discountAvailable
           ? TEXT.loyaltyReady
-          : TEXT.loyaltyRemaining(remaining)}
+          : discountReserved
+            ? TEXT.loyaltyReserved
+            : TEXT.loyaltyRemaining(remaining)}
       </p>
-      {freeShowingsEarned > 0 && (
-        <p className="profile-hint">
-          {TEXT.loyaltyEarned(freeShowingsEarned)}
-        </p>
-      )}
     </section>
   );
 }

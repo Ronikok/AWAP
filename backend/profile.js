@@ -2,23 +2,52 @@ import { Router } from "express";
 
 // Logged-in customer's own data. Mounted at /api/profile.
 
-// Reservations needed for one free showing.
 const LOYALTY_TARGET = 10;
 
 const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > NOW()))`;
 
 const OWNED_BY_USER = `(r.user_id = $1 OR (r.user_id IS NULL AND LOWER(r.customer_email) = LOWER($2)))`;
 
+function formatLoyalty(row) {
+  const discountStatus = row.loyalty_discount_status;
+  const ready = discountStatus !== "none";
+  return {
+    target: LOYALTY_TARGET,
+    filled: ready ? LOYALTY_TARGET : row.loyalty_progress,
+    remaining: ready ? 0 : LOYALTY_TARGET - row.loyalty_progress,
+    discountAvailable: discountStatus === "available",
+    discountReserved: discountStatus === "reserved",
+  };
+}
+
 export function createProfileRouter(pool, requireAuth) {
   const router = Router();
 
   router.use(requireAuth);
 
+  router.get("/loyalty", async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT loyalty_progress, loyalty_discount_status
+         FROM users
+         WHERE id = $1`,
+        [req.user.id],
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json({ loyalty: formatLoyalty(rows[0]) });
+    } catch (error) {
+      console.error("Failed to fetch loyalty progress:", error);
+      res.status(500).json({ error: "Failed to fetch loyalty progress" });
+    }
+  });
+
   router.get("/reservations", async (req, res) => {
     const params = [req.user.id, req.user.email];
 
     try {
-      const [upcomingResult, totalResult] = await Promise.all([
+      const [upcomingResult, loyaltyResult] = await Promise.all([
         pool.query(
           `SELECT
              r.id,
@@ -60,28 +89,16 @@ export function createProfileRouter(pool, requireAuth) {
           params,
         ),
         pool.query(
-          `SELECT COUNT(*)::int AS total
-           FROM reservations r
-           WHERE ${OWNED_BY_USER}
-             AND ${ACTIVE_RESERVATION}`,
-          params,
+          `SELECT loyalty_progress, loyalty_discount_status
+           FROM users
+           WHERE id = $1`,
+          [req.user.id],
         ),
       ]);
 
-      const total = totalResult.rows[0].total;
-      const progress = total % LOYALTY_TARGET;
-      const freeShowingReady = total > 0 && progress === 0;
-
       res.json({
         reservations: upcomingResult.rows,
-        loyalty: {
-          target: LOYALTY_TARGET,
-          total,
-          filled: freeShowingReady ? LOYALTY_TARGET : progress,
-          remaining: freeShowingReady ? 0 : LOYALTY_TARGET - progress,
-          freeShowingReady,
-          freeShowingsEarned: Math.floor(total / LOYALTY_TARGET),
-        },
+        loyalty: formatLoyalty(loyaltyResult.rows[0]),
       });
     } catch (error) {
       console.error("Failed to fetch profile reservations:", error);

@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { startCheckout, fetchShowtimeById, fetchShowtimeSeats } from "../api";
+import {
+  startCheckout,
+  fetchMyLoyalty,
+  fetchShowtimeById,
+  fetchShowtimeSeats,
+} from "../api";
 import ConfirmSeatsModal from "../components/ConfirmSeatsModal";
 import { useAuth } from "../context/AuthContext";
 import { reserveSeats } from "../api";
@@ -24,6 +29,33 @@ export default function SeatingMap() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const { user, loading } = useAuth();
   const [prefilledInfo, setPrefilledInfo] = useState(false);
+  const [loyaltyResponse, setLoyaltyResponse] = useState(null);
+  const [loyaltyFailure, setLoyaltyFailure] = useState(null);
+  const loyalty =
+    user && loyaltyResponse?.userId === user.id ? loyaltyResponse.data : null;
+  const loyaltyError =
+    user && loyaltyFailure?.userId === user.id ? loyaltyFailure.message : "";
+
+  useEffect(() => {
+    let active = true;
+    if (loading || !user) return () => {
+      active = false;
+    };
+
+    fetchMyLoyalty()
+      .then(
+        (data) =>
+          active &&
+          setLoyaltyResponse({ userId: user.id, data: data.loyalty }),
+      )
+      .catch((error) => {
+        if (active) setLoyaltyFailure({ userId: user.id, message: error.message });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loading, user]);
 
   useEffect(() => {
     if (searchParams.get("payment") === "cancelled") {
@@ -97,7 +129,9 @@ export default function SeatingMap() {
     const ticketPriceCents = Math.round(
       Number(showtimeMovie?.ticket_price || 0) * 100,
     );
-    const discountedSeats = Math.floor(seatsToCalculate.length / 10);
+    const discountedSeats = user
+      ? 0
+      : Math.floor(seatsToCalculate.length / 10);
     return (
       seatsToCalculate.length * ticketPriceCents -
       discountedSeats * Math.round(ticketPriceCents / 2)
@@ -108,7 +142,7 @@ export default function SeatingMap() {
     return (priceInCents / 100).toFixed(2);
   }
 
-  async function handlePayment(ticketCounts) {
+  async function handlePayment(ticketCounts, useLoyaltyDiscount) {
     setPaymentError("");
     setIsProcessing(true);
 
@@ -119,6 +153,7 @@ export default function SeatingMap() {
         customerName,
         email,
         ticketCounts,
+        useLoyaltyDiscount,
       });
       window.location.assign(url);
     } catch (error) {
@@ -128,7 +163,7 @@ export default function SeatingMap() {
     }
   }
 
-  async function handleReserve(ticketCounts) {
+  async function handleReserve(ticketCounts, useLoyaltyDiscount) {
     setPaymentError("");
     setIsProcessing(true);
 
@@ -137,6 +172,7 @@ export default function SeatingMap() {
         showtimeId: id,
         seatIds: selectedSeats,
         ticketCounts,
+        useLoyaltyDiscount,
       });
     } catch (error) {
       setPaymentError(error.message);
@@ -356,6 +392,11 @@ export default function SeatingMap() {
               {isProcessing ? "Processing..." : "Continue"}
             </button>
             {paymentError && <p className="text-danger mt-3">{paymentError}</p>}
+            {loyaltyError && (
+              <p className="text-danger mt-3" role="alert">
+                Could not load loyalty discount: {loyaltyError}
+              </p>
+            )}
           </aside>
         </section>
       )}
@@ -383,6 +424,7 @@ export default function SeatingMap() {
           paymentError={paymentError}
           onClose={() => setShowConfirmation(false)}
           onReserve={handleReserve}
+          loyalty={loyalty}
         />
       )}
     </main>

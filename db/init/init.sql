@@ -5,6 +5,12 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL,
     role VARCHAR(20) NOT NULL
         CHECK (role IN ('customer', 'employee', 'owner')),
+    loyalty_progress SMALLINT NOT NULL DEFAULT 0
+        CHECK (loyalty_progress BETWEEN 0 AND 10),
+    loyalty_discount_status VARCHAR(12) NOT NULL DEFAULT 'none'
+        CHECK (loyalty_discount_status IN ('none', 'available', 'reserved')),
+    loyalty_discount_reservation_id INTEGER,
+    loyalty_progress_version SMALLINT NOT NULL DEFAULT 2,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -195,6 +201,8 @@ CREATE TABLE reservations (
 	total_price DECIMAL(10,2),
 	status VARCHAR(20) NOT NULL DEFAULT 'pending_payment'
 		CHECK (status IN ('pending_payment', 'paid', 'expired', 'cancelled')),
+	loyalty_discount_applied BOOLEAN NOT NULL DEFAULT FALSE,
+	loyalty_discount_earned_in_reservation BOOLEAN NOT NULL DEFAULT FALSE,
 	stripe_checkout_session_id TEXT UNIQUE,
 	stripe_payment_intent_id TEXT
 );

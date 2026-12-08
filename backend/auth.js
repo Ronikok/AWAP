@@ -87,6 +87,11 @@ export function createAuth(pool) {
     next();
   }
 
+  async function optionalAuth(req, _res, next) {
+    req.user = await getUserFromRequest(req);
+    next();
+  }
+
   // Use after requireAuth: app.post("/x", requireAuth, requireRole("owner"), ...)
   const requireRole = (...roles) =>
     (req, res, next) =>
@@ -156,5 +161,5 @@ export function createAuth(pool) {
     res.json({ user });
   });
 
-  return { authRouter, requireAuth, requireRole };
+  return { authRouter, requireAuth, optionalAuth, requireRole };
 }

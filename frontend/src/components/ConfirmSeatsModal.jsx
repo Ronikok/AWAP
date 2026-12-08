@@ -17,30 +17,55 @@ export default function ConfirmSeatsModal({
   paymentError,
   onClose,
   onReserve,
+  loyalty,
 }) {
   const [page, setPage] = useState(1);
   const [bookingAction, setBookingAction] = useState(null);
   const [ticketCounts, setTicketCounts] = useState({ normal: 0, child: 0 });
+  const [useLoyaltyDiscount, setUseLoyaltyDiscount] = useState(false);
   const { user, loading } = useAuth();
   const wheelchairSeatIds = selectedSeats.filter(
     (seatId) => seats.find((seat) => seat.id === seatId)?.is_wheelchair,
   );
   const regularSeatCount = selectedSeats.length - wheelchairSeatIds.length;
   const ticketPriceCents = Math.round(Number(showtime.ticketPrice || 0) * 100);
+  const canUseLoyaltyDiscount =
+    Boolean(user) &&
+    Boolean(loyalty) &&
+    (loyalty.discountAvailable ||
+      (!loyalty.discountReserved && selectedSeats.length >= loyalty.remaining));
   const childDiscountCents =
     ticketCounts.child * (ticketPriceCents - Math.round(ticketPriceCents / 2));
-  const tenthTicketDiscountCount = Math.floor(selectedSeats.length / 10);
-  const normalDiscountCount = Math.min(
-    tenthTicketDiscountCount,
+  const bulkDiscountCount = user ? 0 : Math.floor(selectedSeats.length / 10);
+  const normalBulkDiscountCount = Math.min(
+    bulkDiscountCount,
     ticketCounts.normal,
   );
-  const childDiscountCount = Math.min(
-    tenthTicketDiscountCount - normalDiscountCount,
+  const childBulkDiscountCount = Math.min(
+    bulkDiscountCount - normalBulkDiscountCount,
     ticketCounts.child,
   );
-  const tenthTicketDiscountCents =
-    normalDiscountCount * Math.round(ticketPriceCents / 2) +
-    childDiscountCount * Math.round(Math.round(ticketPriceCents / 2) / 2);
+  const wheelchairBulkDiscountCount = Math.min(
+    bulkDiscountCount - normalBulkDiscountCount - childBulkDiscountCount,
+    wheelchairSeatIds.length,
+  );
+  const loyaltyDiscountCents =
+    useLoyaltyDiscount && canUseLoyaltyDiscount
+      ? ticketCounts.normal > 0
+        ? Math.round(ticketPriceCents / 2)
+        : ticketCounts.child > 0
+          ? Math.round(Math.round(ticketPriceCents / 2) / 2)
+          : wheelchairSeatIds.length > 0
+            ? Math.round(ticketPriceCents / 2)
+            : 0
+      : 0;
+  const guestBulkDiscountCents =
+    normalBulkDiscountCount * Math.round(ticketPriceCents / 2) +
+    childBulkDiscountCount * Math.round(Math.round(ticketPriceCents / 2) / 2) +
+    wheelchairBulkDiscountCount * Math.round(ticketPriceCents / 2);
+  const tenthTicketDiscountCents = user
+    ? loyaltyDiscountCents
+    : guestBulkDiscountCents;
   const totalCents =
     selectedSeats.length * ticketPriceCents -
     childDiscountCents -
@@ -145,6 +170,11 @@ export default function ConfirmSeatsModal({
                 </div>
               </div>
             ))}
+            {user && loyalty?.discountReserved && (
+              <p className="small text-secondary mt-3 mb-0">
+                Your loyalty discount is held for an unpaid reservation.
+              </p>
+            )}
             <p className="small text-secondary mb-0">
               {ticketCounts.normal + ticketCounts.child} of {regularSeatCount}{" "}
               regular seats assigned
@@ -316,6 +346,23 @@ export default function ConfirmSeatsModal({
           </div>
           <div className="mt-3 pt-3 border-top border-secondary">
             <h3 className="h6">Price</h3>
+            {canUseLoyaltyDiscount && (
+              <div className="alert alert-success mb-3">
+                <label className="d-flex align-items-start gap-2 mb-0">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-1"
+                    checked={useLoyaltyDiscount}
+                    onChange={(event) =>
+                      setUseLoyaltyDiscount(event.target.checked)
+                    }
+                  />
+                  <span>
+                    Use loyalty discount
+                  </span>
+                </label>
+              </div>
+            )}
             {ticketCounts.normal > 0 && (
               <div className="d-flex justify-content-between">
                 <span>
@@ -363,7 +410,11 @@ export default function ConfirmSeatsModal({
             )}
             {tenthTicketDiscountCents > 0 && (
               <div className="d-flex justify-content-between text-success">
-                <span>10th ticket discount (-50%)</span>
+                <span>
+                  {user
+                    ? "Loyalty discount (-50%)"
+                    : `${normalBulkDiscountCount + childBulkDiscountCount + wheelchairBulkDiscountCount} × 10th ticket discount (-50%)`}
+                </span>
                 <span>-{(tenthTicketDiscountCents / 100).toFixed(2)} €</span>
               </div>
             )}
@@ -392,8 +443,8 @@ export default function ConfirmSeatsModal({
             className={`btn ${bookingAction === "reservation" ? "confirmSeatsModal__reserveButton" : "confirmSeatsModal__paymentButton"}`}
             onClick={() =>
               bookingAction === "reservation"
-                ? onReserve(ticketCounts)
-                : onConfirm(ticketCounts)
+                ? onReserve(ticketCounts, useLoyaltyDiscount)
+                : onConfirm(ticketCounts, useLoyaltyDiscount)
             }
             disabled={isProcessing}
           >
