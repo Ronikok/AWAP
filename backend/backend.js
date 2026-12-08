@@ -299,6 +299,7 @@ async function expirePendingReservations() {
          SET status = 'expired'
          WHERE status = 'pending_payment'
            AND expires_at <= NOW()
+           AND stripe_checkout_session_id IS NULL
         RETURNING id, stripe_checkout_session_id,
                   loyalty_discount_earned_in_reservation
        )
@@ -313,6 +314,68 @@ async function expirePendingReservations() {
          AND u.loyalty_discount_reservation_id = expired.id
          AND expired.stripe_checkout_session_id IS NULL`,
     );
+
+    if (!stripe) return;
+
+    const expiredCheckoutResult = await pool.query(
+      `SELECT id, stripe_checkout_session_id
+       FROM reservations
+       WHERE status IN ('pending_payment', 'expired')
+         AND expires_at <= NOW()
+         AND stripe_checkout_session_id IS NOT NULL
+         AND (
+           status = 'pending_payment'
+           OR EXISTS (
+             SELECT 1
+             FROM users
+             WHERE loyalty_discount_status = 'reserved'
+               AND loyalty_discount_reservation_id = reservations.id
+           )
+         )`,
+    );
+
+    for (const reservation of expiredCheckoutResult.rows) {
+      try {
+        const session = await stripe.checkout.sessions.retrieve(
+          reservation.stripe_checkout_session_id,
+        );
+        if (session.payment_status !== "paid" && session.status !== "expired") {
+          continue;
+        }
+
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          if (session.payment_status === "paid") {
+            await completePaidReservation(
+              client,
+              reservation.id,
+              session.id,
+              session.payment_intent || null,
+            );
+          } else {
+            await client.query(
+              `UPDATE reservations
+               SET status = 'expired'
+               WHERE id = $1 AND status = 'pending_payment'`,
+              [reservation.id],
+            );
+            await releaseLoyaltyDiscount(client, reservation.id);
+          }
+          await client.query("COMMIT");
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
+      } catch (error) {
+        console.error(
+          `Failed to reconcile expired Stripe reservation ${reservation.id}:`,
+          error,
+        );
+      }
+    }
   } catch (error) {
     console.error("Failed to expire pending reservations:", error);
   }
