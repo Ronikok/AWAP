@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   startCheckout,
   fetchMyLoyalty,
@@ -27,6 +27,7 @@ export default function SeatingMap() {
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showReservationSuccess, setShowReservationSuccess] = useState(false);
   const { user, loading } = useAuth();
   const [prefilledInfo, setPrefilledInfo] = useState(false);
   const [loyaltyResponse, setLoyaltyResponse] = useState(null);
@@ -38,18 +39,19 @@ export default function SeatingMap() {
 
   useEffect(() => {
     let active = true;
-    if (loading || !user) return () => {
-      active = false;
-    };
+    if (loading || !user)
+      return () => {
+        active = false;
+      };
 
     fetchMyLoyalty()
       .then(
         (data) =>
-          active &&
-          setLoyaltyResponse({ userId: user.id, data: data.loyalty }),
+          active && setLoyaltyResponse({ userId: user.id, data: data.loyalty }),
       )
       .catch((error) => {
-        if (active) setLoyaltyFailure({ userId: user.id, message: error.message });
+        if (active)
+          setLoyaltyFailure({ userId: user.id, message: error.message });
       });
 
     return () => {
@@ -129,9 +131,7 @@ export default function SeatingMap() {
     const ticketPriceCents = Math.round(
       Number(showtimeMovie?.ticket_price || 0) * 100,
     );
-    const discountedSeats = user
-      ? 0
-      : Math.floor(seatsToCalculate.length / 10);
+    const discountedSeats = user ? 0 : Math.floor(seatsToCalculate.length / 10);
     return (
       seatsToCalculate.length * ticketPriceCents -
       discountedSeats * Math.round(ticketPriceCents / 2)
@@ -174,6 +174,14 @@ export default function SeatingMap() {
         ticketCounts,
         useLoyaltyDiscount,
       });
+      setSelectedSeats([]);
+      setShowConfirmation(false);
+      setShowReservationSuccess(true);
+      fetchShowtimeSeats(id)
+        .then(setSeats)
+        .catch((error) =>
+          console.error("Failed to refresh seats after reservation:", error),
+        );
     } catch (error) {
       setPaymentError(error.message);
     } finally {
@@ -426,6 +434,54 @@ export default function SeatingMap() {
           onReserve={handleReserve}
           loyalty={loyalty}
         />
+      )}
+      {showReservationSuccess && (
+        <>
+          <div className="modal-backdrop fade show"></div>
+          <div
+            className="modal show d-block confirmSeatsModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reservation-success-title"
+            tabIndex="-1"
+          >
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h2
+                    className="modal-title fs-5"
+                    id="reservation-success-title"
+                  >
+                    Reservation confirmed
+                  </h2>
+                  <button
+                    type="button"
+                    className="btn-close btn-close-white"
+                    aria-label="Close"
+                    onClick={() => setShowReservationSuccess(false)}
+                  ></button>
+                </div>
+                <div className="modal-body">
+                  <p className="mb-0">
+                    Your reservation was successful. You can view its details on
+                    your profile.
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <Link to="/" className="btn confirmSeatsModal__backButton">
+                    Front page
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className="btn confirmSeatsModal__reserveButton"
+                  >
+                    View profile
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </main>
   );
