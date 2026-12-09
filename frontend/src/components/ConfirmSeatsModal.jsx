@@ -73,6 +73,7 @@ export default function ConfirmSeatsModal({
   const isEighteenPlus = /(?:^|\D)18(?:\D|$)/.test(
     String(showtime.ageRating || ""),
   );
+  const isTooManyTicketsSelected = selectedSeats.length > 6;
 
   function changeTicketCount(type, amount) {
     setTicketCounts((counts) => {
@@ -106,6 +107,13 @@ export default function ConfirmSeatsModal({
               {formatShowtime(showtime.startTime)} - {formatEndTime()}
             </p>
           </div>
+          {isTooManyTicketsSelected && (
+            <div className="alert alert-warning mt-3 mb-0" role="alert">
+              <strong>Notice:</strong> Reservations of more than 6 tickets must
+              be payed immediately. For larger reservations, please contact the
+              cinema directly or use the corporate booking system.
+            </div>
+          )}
           {isEighteenPlus && (
             <div className="alert alert-danger mt-3 mb-0" role="alert">
               <strong>18+ movie:</strong> Age checks may be carried out at the
@@ -179,11 +187,6 @@ export default function ConfirmSeatsModal({
                 </div>
               </div>
             ))}
-            {user && loyalty?.discountReserved && (
-              <p className="small text-secondary mt-3 mb-0">
-                Your loyalty discount is held for an unpaid reservation.
-              </p>
-            )}
             <p className="small text-secondary mb-0">
               {ticketCounts.normal + ticketCounts.child} of {regularSeatCount}{" "}
               regular seats assigned
@@ -273,7 +276,7 @@ export default function ConfirmSeatsModal({
           >
             Back
           </button>
-          {user && !loading && (
+          {user && !loading && !isTooManyTicketsSelected && (
             <button
               type="button"
               className="btn confirmSeatsModal__reserveButton"

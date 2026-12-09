@@ -887,8 +887,7 @@ app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
       );
 
       const earnedLoyaltyDiscount =
-        useLoyaltyDiscount &&
-        loyaltyState?.loyalty_discount_status === "none";
+        useLoyaltyDiscount && loyaltyState?.loyalty_discount_status === "none";
       if (
         useLoyaltyDiscount &&
         !canRedeemLoyaltyDiscount(loyaltyState, ticketTypes.length)
@@ -1137,6 +1136,16 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
   if (uniqueSeatIds.length !== seatIds.length) {
     return res.status(400).json({ error: "A seat can be selected only once" });
   }
+
+  if (ticketCounts.normal + ticketCounts.child > 6) {
+    return res
+      .status(400)
+      .json({
+        error:
+          "Reservations of more than 6 tickets must be paid immediately. For larger reservations, please contact the cinema directly or use the corporate booking system.",
+      });
+  }
+
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -1233,8 +1242,7 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
       });
     }
     const earnedLoyaltyDiscount =
-      useLoyaltyDiscount &&
-      loyaltyState?.loyalty_discount_status === "none";
+      useLoyaltyDiscount && loyaltyState?.loyalty_discount_status === "none";
 
     const takenResult = await client.query(
       `SELECT rs.seat_id
@@ -1259,9 +1267,13 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
     }
 
     const ticketPriceCents = Math.round(Number(showtime.ticket_price) * 100);
-    const totalCents = calculateTicketTotalCents(ticketTypes, ticketPriceCents, {
-      loyaltyDiscount: useLoyaltyDiscount,
-    });
+    const totalCents = calculateTicketTotalCents(
+      ticketTypes,
+      ticketPriceCents,
+      {
+        loyaltyDiscount: useLoyaltyDiscount,
+      },
+    );
 
     const reservationResult = await client.query(
       `INSERT INTO reservations (
