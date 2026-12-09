@@ -43,12 +43,9 @@ function formatSeat(seat) {
 }
 
 function formatExpiry(value) {
-  return new Date(value).toLocaleString("fi-FI", {
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const [date, time] = value.split("T");
+  const [, month, day] = date.split("-");
+  return `${Number(day)}.${Number(month)}. ${time.replace(":", ".")}`;
 }
 
 function LoyaltyCard({ loyalty }) {
@@ -138,9 +135,9 @@ function ReservationCard({ reservation }) {
             {TEXT.total}:{" "}
             <strong>{Number(reservation.total_price ?? 0).toFixed(2)} €</strong>
           </span>
-          {!isPaid && reservation.expires_at && (
+          {!isPaid && reservation.expires_local && (
             <span className="profile-hint">
-              {TEXT.until} {formatExpiry(reservation.expires_at)}
+              {TEXT.until} {formatExpiry(reservation.expires_local)}
             </span>
           )}
           <span className="profile-hint">#{reservation.id}</span>

@@ -298,7 +298,7 @@ async function expirePendingReservations() {
          UPDATE reservations
          SET status = 'expired'
          WHERE status = 'pending_payment'
-           AND expires_at <= NOW()
+           AND expires_at <= (NOW() AT TIME ZONE 'Europe/Helsinki')
            AND stripe_checkout_session_id IS NULL
         RETURNING id, stripe_checkout_session_id,
                   loyalty_discount_earned_in_reservation
@@ -321,7 +321,7 @@ async function expirePendingReservations() {
       `SELECT id, stripe_checkout_session_id
        FROM reservations
        WHERE status IN ('pending_payment', 'expired')
-         AND expires_at <= NOW()
+         AND expires_at <= (NOW() AT TIME ZONE 'Europe/Helsinki')
          AND stripe_checkout_session_id IS NOT NULL
          AND (
            status = 'pending_payment'
@@ -622,7 +622,7 @@ app.get("/api/showtimes", async (req, res) => {
                 AND reservation.status IN ('pending_payment', 'paid')
                 AND (
                   reservation.status = 'paid'
-                  OR reservation.expires_at > NOW()
+                  OR reservation.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')
                 )
             )
         ) AS available_seats,
@@ -716,7 +716,10 @@ app.get("/api/showtimes/:id/seats", async (req, res) => {
           WHERE rs.seat_id = st.id
             AND r.showtime_id = $1
             AND r.status IN ('pending_payment', 'paid')
-            AND (r.status = 'paid' OR r.expires_at > NOW())
+            AND (
+              r.status = 'paid'
+              OR r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')
+            )
         ) AS is_reserved
        FROM showtimes s
        JOIN seats st ON st.room_id = s.room_id
@@ -815,6 +818,7 @@ app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
                 s.ticket_price,
                 s.room_id,
                 s.start_time,
+                s.start_time <= (NOW() AT TIME ZONE 'Europe/Helsinki') AS has_started,
                 m.title
          FROM showtimes s
          JOIN movies m ON s.movie_id = m.id
@@ -830,7 +834,7 @@ app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
 
       showtime = showtimeResult.rows[0];
 
-      if (new Date(showtime.start_time).getTime() <= Date.now()) {
+      if (showtime.has_started) {
         await client.query("ROLLBACK");
         return res.status(409).json({
           error: "This showtime has already started",
@@ -902,7 +906,10 @@ app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
          JOIN reservations r ON r.id = rs.reservation_id
          WHERE r.showtime_id = $1
            AND r.status IN ('pending_payment', 'paid')
-           AND (r.status = 'paid' OR r.expires_at > NOW())
+           AND (
+             r.status = 'paid'
+             OR r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')
+           )
            AND rs.seat_id = ANY($2::int[])
          FOR UPDATE`,
         [showtimeId, uniqueSeatIds],
@@ -926,7 +933,11 @@ app.post("/api/checkout-sessions", optionalAuth, async (req, res) => {
           user_id, customer_name, customer_email, showtime_id, expires_at,
           total_price, loyalty_discount_applied,
           loyalty_discount_earned_in_reservation
-        ) VALUES ($1, $2, $3, $4, NOW() + INTERVAL '36 minutes', $5, $6, $7)
+        ) VALUES (
+          $1, $2, $3, $4,
+          (NOW() AT TIME ZONE 'Europe/Helsinki') + INTERVAL '36 minutes',
+          $5, $6, $7
+        )
         RETURNING id`,
         [
           req.user?.id ?? null,
@@ -1143,6 +1154,13 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
               s.ticket_price,
               s.room_id,
               s.start_time,
+              s.start_time <= (NOW() AT TIME ZONE 'Europe/Helsinki') AS has_started,
+              s.start_time - INTERVAL '2 hours' <=
+                (NOW() AT TIME ZONE 'Europe/Helsinki') AS reservation_closed,
+              to_char(
+                s.start_time - INTERVAL '2 hours',
+                'YYYY-MM-DD"T"HH24:MI'
+              ) AS reservation_expires_local,
               m.title
        FROM showtimes s
        JOIN movies m ON m.id = s.movie_id
@@ -1158,18 +1176,14 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
 
     const showtime = showtimeResult.rows[0];
 
-    if (new Date(showtime.start_time).getTime() <= Date.now()) {
+    if (showtime.has_started) {
       await client.query("ROLLBACK");
       return res.status(409).json({
         error: "This showtime has already started",
       });
     }
 
-    const expiresAt = new Date(
-      new Date(showtime.start_time).getTime() - 2 * 60 * 60 * 1000,
-    );
-
-    if (expiresAt.getTime() <= Date.now()) {
+    if (showtime.reservation_closed) {
       await client.query("ROLLBACK");
       return res.status(409).json({
         error: "Reservations for this showtime have closed",
@@ -1228,7 +1242,10 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
        JOIN reservations r ON r.id = rs.reservation_id
        WHERE r.showtime_id = $1
          AND r.status IN ('pending_payment', 'paid')
-         AND (r.status = 'paid' OR r.expires_at > NOW())
+         AND (
+           r.status = 'paid'
+           OR r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')
+         )
          AND rs.seat_id = ANY($2::int[])
        FOR UPDATE`,
       [showtimeId, uniqueSeatIds],
@@ -1258,14 +1275,18 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
          loyalty_discount_applied,
          loyalty_discount_earned_in_reservation
        )
-      VALUES ($1, $2, $3, $4, $5, $6, 'pending_payment', $7, $8)
+      VALUES (
+        $1, $2, $3, $4,
+        (SELECT start_time - INTERVAL '2 hours'
+         FROM showtimes WHERE id = $4),
+        $5, 'pending_payment', $6, $7
+      )
        RETURNING id`,
       [
         req.user.id,
         req.user.name,
         req.user.email,
         showtimeId,
-        expiresAt,
         totalCents / 100,
         useLoyaltyDiscount,
         earnedLoyaltyDiscount,
@@ -1292,7 +1313,7 @@ app.post("/api/reservations/reserve", requireAuth, async (req, res) => {
     await client.query("COMMIT");
     return res.status(201).json({
       reservationId,
-      expiresAt,
+      expiresAt: showtime.reservation_expires_local,
     });
   } catch (error) {
     await client.query("ROLLBACK");

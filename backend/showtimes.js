@@ -12,7 +12,7 @@ const BUFFER_MINUTES = 15;
 // A reservation "counts" if it is paid, or still waiting for payment inside its
 // 15 minute window (same rule the seat map and checkout use). Expired and
 // cancelled ones don't.
-const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > NOW()))`;
+const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')))`;
 
 const LOCAL_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 

@@ -14,7 +14,7 @@ import { registerShowtimeRoutes } from "./showtimes.js";
 
 // Same rule the seat map and checkout use: a reservation holds its seats if it
 // is paid, or pending payment and not yet expired.
-const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > NOW()))`;
+const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')))`;
 
 // start_time is theatre wall-clock time (no time zone), so compare it to the
 // current time in Helsinki (same approach as profile.js).
