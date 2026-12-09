@@ -70,6 +70,9 @@ export default function ConfirmSeatsModal({
     selectedSeats.length * ticketPriceCents -
     childDiscountCents -
     tenthTicketDiscountCents;
+  const isEighteenPlus = /(?:^|\D)18(?:\D|$)/.test(
+    String(showtime.ageRating || ""),
+  );
 
   function changeTicketCount(type, amount) {
     setTicketCounts((counts) => {
@@ -103,6 +106,12 @@ export default function ConfirmSeatsModal({
               {formatShowtime(showtime.startTime)} - {formatEndTime()}
             </p>
           </div>
+          {isEighteenPlus && (
+            <div className="alert alert-warning mt-3 mb-0" role="alert">
+              <strong>18+ movie:</strong> Age checks may be carried out at the
+              theatre. Please bring a valid ID.
+            </div>
+          )}
           <div className="mt-3 p-3 rounded border-start border-3 border-danger">
             <p className="mb-2">Selected seats</p>
             <div className="d-flex flex-wrap gap-2">
@@ -357,9 +366,7 @@ export default function ConfirmSeatsModal({
                       setUseLoyaltyDiscount(event.target.checked)
                     }
                   />
-                  <span>
-                    Use loyalty discount
-                  </span>
+                  <span>Use loyalty discount</span>
                 </label>
               </div>
             )}

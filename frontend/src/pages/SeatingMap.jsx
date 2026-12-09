@@ -418,6 +418,7 @@ export default function SeatingMap() {
             ticketPrice: showtimeMovie?.ticket_price,
             theatreName: showtimeMovie?.theatre_name,
             city: showtimeMovie?.city,
+            ageRating: showtimeMovie?.age_rating,
           }}
           formatShowtime={formatShowtime}
           formatEndTime={formatEndTime}
