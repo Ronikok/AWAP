@@ -182,3 +182,148 @@
   color: #d6b45e;
   border-color: #d6b45e;
 }
+
+/* Global search */
+
+.rio-nav-icons {
+  position: relative;
+}
+
+.rio-search-button {
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 32px;
+  cursor: pointer;
+  padding: 4px 10px;
+  line-height: 1;
+}
+
+.rio-search-button:hover {
+  color: #e85b5b;
+}
+
+.rio-search-button:focus-visible {
+  outline: 2px solid #e85b5b;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.rio-search-panel {
+  position: absolute;
+  top: calc(100% + 15px);
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+}
+
+.rio-search-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  background: #333;
+  color: white;
+  border: 1px solid #555;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.rio-search-panel input:focus {
+  outline: none;
+  border-color: #e85b5b;
+}
+
+@media (max-width: 600px) {
+  .rio-search-panel {
+    right: -15px;
+  }
+}
+
+/* Global search results */
+
+.rio-search-results {
+  margin-top: 14px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.rio-search-results > p:first-child {
+  margin: 0 0 10px;
+  color: #aaa;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.rio-search-results a {
+  display: block;
+  padding: 11px 12px;
+  margin-bottom: 4px;
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.rio-search-results a:hover,
+.rio-search-results a:focus-visible {
+  background: #383838;
+  color: #ff7777;
+}
+
+.rio-search-results > p:last-child:not(:first-child) {
+  color: #aaa;
+  font-size: 14px;
+}
+
+/* Movie results in global search */
+
+.rio-search-results a.rio-search-movie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  min-height: 60px;
+}
+
+.rio-search-poster {
+  width: 42px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: #333;
+}
+
+.rio-search-movie span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #fff;
+  font-size: 14px;
+}
+
+.rio-search-results a.rio-search-movie:hover {
+  background: #383838;
+}
+
+.rio-search-results a.rio-search-movie:focus-visible {
+  outline: 2px solid #e85b5b;
+  outline-offset: -2px;
+}
+/* No search results message */
+
+.rio-search-panel .rio-search-empty {
+  margin: 16px 0 4px;
+  color: #aaa;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
