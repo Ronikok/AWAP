@@ -107,7 +107,7 @@ export default function ConfirmSeatsModal({
             </p>
           </div>
           {isEighteenPlus && (
-            <div className="alert alert-warning mt-3 mb-0" role="alert">
+            <div className="alert alert-danger mt-3 mb-0" role="alert">
               <strong>18+ movie:</strong> Age checks may be carried out at the
               theatre. Please bring a valid ID.
             </div>
