@@ -29,7 +29,7 @@ function App() {
         <Route path="/tampere" element={<CinemaPage city="Tampere" />} />
         <Route path="/movies/:id" element={<MoviePage />} />
 
-        {/* käyttäjät */}
+        {/* users */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
         </Route>
@@ -43,7 +43,7 @@ function App() {
           />
         </Route>
 
-        {/* henkilökunta */}
+        {/* staff */}
         <Route element={<ProtectedRoute roles={["employee", "owner"]} />}>
           <Route path="/employee" element={<EmployeeDashboard />} />
         </Route>

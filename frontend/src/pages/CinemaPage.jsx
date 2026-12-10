@@ -30,7 +30,7 @@ export default function CinemaPage({ city }) {
         );
       } catch (err) {
         console.error(err);
-        setError("Näytösten lataaminen epäonnistui.");
+        setError("Failed to load screenings.");
       } finally {
         setLoading(false);
       }
@@ -57,8 +57,8 @@ export default function CinemaPage({ city }) {
 
   return (
     <main className="cinema-page">
-      <h1>Ohjelmisto – Cinema RIO {city}</h1>
-      <h2>Tulevat näytökset</h2>
+      <h1>Program – Cinema RIO {city}</h1>
+      <h2>Upcoming screenings</h2>
 
       <button
         type="button"
@@ -68,7 +68,7 @@ export default function CinemaPage({ city }) {
         aria-pressed={selectedDate === "all"}
         onClick={() => setSelectedDate("all")}
       >
-        Kaikki näytökset
+        All screenings
       </button>
 
       <div className="cinema-dates">
@@ -83,7 +83,7 @@ export default function CinemaPage({ city }) {
             }
             onClick={() => setSelectedDate(date.toDateString())}
           >
-            {date.toLocaleDateString("fi-FI", {
+            {date.toLocaleDateString("en-GB", {
               weekday: "short",
               day: "numeric",
               month: "numeric",
@@ -92,14 +92,14 @@ export default function CinemaPage({ city }) {
         ))}
       </div>
 
-      {loading && <p>Ladataan näytöksiä...</p>}
+      {loading && <p>Loading screenings...</p>}
       {error && <p>{error}</p>}
 
       {!loading && !error && visibleShowtimes.length === 0 && (
         <p className="cinema-empty">
           {selectedDate === "all"
-            ? "Ei tulevia näytöksiä."
-            : "Ei näytöksiä valittuna päivänä."}
+            ? "No upcoming screenings."
+            : "No screenings on the selected day."}
         </p>
       )}
 
@@ -128,7 +128,7 @@ export default function CinemaPage({ city }) {
                     className="cinema-showtime-image cinema-showtime-image-placeholder text-decoration-none"
                     aria-label={`View ${showtime.title} details`}
                   >
-                    Kuvaa ei saatavilla
+                    Image not available
                   </Link>
                 )}
                 <div className="card-body cinema-showtime-body">
@@ -143,7 +143,7 @@ export default function CinemaPage({ city }) {
                     </h3>
                     {showtime.age_rating && (
                       <span className="cinema-showtime-rating">
-                        Ikäraja {showtime.age_rating}
+                        Age rating {showtime.age_rating}
                       </span>
                     )}
                   </div>
@@ -154,7 +154,7 @@ export default function CinemaPage({ city }) {
                         dateTime={showtime.start_local}
                         className="cinema-showtime-time"
                       >
-                        {start.toLocaleTimeString("fi-FI", {
+                        {start.toLocaleTimeString("en-GB", {
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
@@ -170,7 +170,7 @@ export default function CinemaPage({ city }) {
                     </div>
                     <div className="cinema-showtime-price-block">
                       <span className="cinema-showtime-price">
-                        {Number(showtime.ticket_price).toLocaleString("fi-FI", {
+                        {Number(showtime.ticket_price).toLocaleString("en-GB", {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
@@ -184,7 +184,7 @@ export default function CinemaPage({ city }) {
 
                   <div className="cinema-showtime-footer">
                     <div className="cinema-showtime-meta">
-                      <span>Sali {showtime.room_number}</span>
+                      <span>Room {showtime.room_number}</span>
                       <span>{showtime.available_seats} seats available</span>
                       {showtime.duration_minutes && (
                         <span>{showtime.duration_minutes} min</span>

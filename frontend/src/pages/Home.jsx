@@ -28,7 +28,7 @@ export default function Home() {
         );
       } catch (err) {
         console.error(err);
-        setError("Elokuvien lataaminen epäonnistui.");
+        setError("Failed to load movies.");
       }
     }
 

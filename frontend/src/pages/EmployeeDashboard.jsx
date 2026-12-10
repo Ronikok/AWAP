@@ -13,8 +13,8 @@ import "./owner.css";
 import "./employee.css";
 
 const TABS = [
-  { id: "reservations", label: "Paikkavaraukset" },
-  { id: "showtimes", label: "Näytösajat" },
+  { id: "reservations", label: "Seat reservations" },
+  { id: "showtimes", label: "Showtimes" },
 ];
 
 // Same showtime editor as the owner panel, pointed at the employee API.
@@ -36,7 +36,7 @@ export default function EmployeeDashboard() {
 
   return (
     <main className="owner-page">
-      <h1>Henkilökunta</h1>
+      <h1>Staff</h1>
 
       <div className="owner-tabs" role="tablist">
         {TABS.map((t) => (

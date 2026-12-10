@@ -27,12 +27,12 @@ export default function MovieCarousel({ movies }) {
   }
 
   return (
-    <section className="movie-carousel" aria-label="Nyt teattereissa">
+    <section className="movie-carousel" aria-label="Now in theaters">
       <button
         className="carousel-arrow"
         onClick={() => scrollByPage(-1)}
         disabled={!canScrollLeft}
-        aria-label="Edelliset elokuvat"
+        aria-label="Previous movies"
       >
         &#10094;
       </button>
@@ -58,7 +58,7 @@ export default function MovieCarousel({ movies }) {
         className="carousel-arrow"
         onClick={() => scrollByPage(1)}
         disabled={!canScrollRight}
-        aria-label="Seuraavat elokuvat"
+        aria-label="Next movies"
       >
         &#10095;
       </button>

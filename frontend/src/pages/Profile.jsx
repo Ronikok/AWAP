@@ -5,27 +5,27 @@ import { fetchMyReservations } from "../api.js";
 import "./profile.css";
 
 const TEXT = {
-  title: "Oma profiili",
-  loyaltyTitle: "Kanta-asiakasetu",
+  title: "My profile",
+  loyaltyTitle: "Loyalty benefit",
   loyaltyReady:
-    "Sait 50 % alennuksen yhdestä lipusta. Käytä nyt tai säästä myöhemmäksi.",
-  loyaltyReserved: "Alennus on varattu maksamattomaan varaukseen.",
+    "You earned a 50% discount on one ticket. Use it now or save it for later.",
+  loyaltyReserved: "The discount is reserved for an unpaid reservation.",
   loyaltyRemaining: (n) =>
     n === 1
-      ? "Vielä 1 maksettu varaus 50 % alennukseen."
-      : `Vielä ${n} maksettua varausta 50 % alennukseen.`,
-  reservationsTitle: "Tulevat varaukset",
-  empty: "Sinulla ei ole tulevia varauksia.",
-  browse: "Selaa näytöksiä",
-  loading: "Ladataan...",
-  paid: "Maksettu",
-  pending: "Odottaa maksua",
-  until: "Varaus raukeaa",
-  seats: "Paikat",
-  total: "Yhteensä",
-  wheelchair: "Pyörätuolipaikka",
-  row: "Rivi",
-  seat: "paikka",
+      ? "1 more paid reservation until a 50% discount."
+      : `${n} more paid reservations until a 50% discount.`,
+  reservationsTitle: "Upcoming reservations",
+  empty: "You have no upcoming reservations.",
+  browse: "Browse screenings",
+  loading: "Loading...",
+  paid: "Paid",
+  pending: "Awaiting payment",
+  until: "Reservation expires",
+  seats: "Seats",
+  total: "Total",
+  wheelchair: "Wheelchair space",
+  row: "Row",
+  seat: "seat",
 };
 
 // Showtimes come from the API as theatre wall-clock strings ("YYYY-MM-DDTHH:MM").
@@ -33,7 +33,7 @@ const TEXT = {
 function formatLocal(value) {
   const [date, time] = value.split("T");
   const [year, month, day] = date.split("-");
-  return `${Number(day)}.${Number(month)}.${year} klo ${time.replace(":", ".")}`;
+  return `${Number(day)}.${Number(month)}.${year} at ${time}`;
 }
 
 function formatSeat(seat) {
@@ -45,7 +45,7 @@ function formatSeat(seat) {
 function formatExpiry(value) {
   const [date, time] = value.split("T");
   const [, month, day] = date.split("-");
-  return `${Number(day)}.${Number(month)}. ${time.replace(":", ".")}`;
+  return `${Number(day)}.${Number(month)}. ${time}`;
 }
 
 function LoyaltyCard({ loyalty }) {

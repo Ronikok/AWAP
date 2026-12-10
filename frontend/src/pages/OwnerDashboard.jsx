@@ -4,8 +4,8 @@ import ShowtimesEditor from "../components/owner/ShowtimesEditor.jsx";
 import "./owner.css";
 
 const TABS = [
-  { id: "featured", label: "Etusivun elokuvat" },
-  { id: "showtimes", label: "Näytösajat" },
+  { id: "featured", label: "Homepage movies" },
+  { id: "showtimes", label: "Showtimes" },
 ];
 
 // Owner-only page (route is wrapped in <ProtectedRoute roles={["owner"]}> in App.jsx).
@@ -14,7 +14,7 @@ export default function OwnerDashboard() {
 
   return (
     <main className="owner-page">
-      <h1>Hallinta</h1>
+      <h1>Management</h1>
 
       <a href="/owner/corporate-bookings" className="owner-corporate-link">
         Corporate Bookings

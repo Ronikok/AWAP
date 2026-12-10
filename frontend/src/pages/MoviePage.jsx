@@ -299,7 +299,7 @@ export default function MoviePage() {
                 </div>
                 <div className="movie-page-screening-details d-grid gap-1">
                   <strong>
-                    {start.toLocaleTimeString("fi-FI", {
+                    {start.toLocaleTimeString("en-GB", {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
@@ -320,10 +320,7 @@ export default function MoviePage() {
                 </div>
                 <div className="movie-page-screening-action d-flex align-items-center gap-3">
                   <strong>
-                    {Number(showtime.ticket_price).toLocaleString("fi-FI", {
-                      style: "currency",
-                      currency: "EUR",
-                    })}
+                    {Number(showtime.ticket_price).toFixed(2)} €
                   </strong>
                   <Link
                     className="btn movie-page-book-button"

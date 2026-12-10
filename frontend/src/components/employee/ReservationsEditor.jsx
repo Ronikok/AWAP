@@ -9,8 +9,8 @@ import {
 } from "../../api";
 
 const STATUS_LABELS = {
-  paid: "Maksettu",
-  pending_payment: "Odottaa maksua",
+  paid: "Paid",
+  pending_payment: "Awaiting payment",
 };
 
 // "YYYY-MM-DDTHH:MM" in Helsinki time. Showtimes are stored as theatre
@@ -23,7 +23,7 @@ function nowInHelsinki() {
 }
 
 function formatDay(day) {
-  return new Date(`${day}T00:00`).toLocaleDateString("fi-FI", {
+  return new Date(`${day}T00:00`).toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "numeric",
@@ -32,12 +32,12 @@ function formatDay(day) {
 
 function seatLabel(seat) {
   return seat.is_wheelchair
-    ? "Pyörätuolipaikka"
-    : `R${seat.row_number} P${seat.seat_number}`;
+    ? "Wheelchair space"
+    : `R${seat.row_number} S${seat.seat_number}`;
 }
 
 function formatPrice(price) {
-  return `${Number(price).toFixed(2).replace(".", ",")} €`;
+  return `${Number(price).toFixed(2)} €`;
 }
 
 // Staff view of the seat reservations for one screening: see who has which
@@ -162,9 +162,9 @@ export default function ReservationsEditor() {
   let problem = "";
   if (editing) {
     if (selected.length !== editing.seats.length) {
-      problem = `Valitse ${editing.seats.length} paikkaa (valittu ${selected.length}).`;
+      problem = `Select ${editing.seats.length} seats (${selected.length} selected).`;
     } else if (selectedWheelchair !== wantedWheelchair) {
-      problem = `Varauksessa on ${wantedWheelchair} pyörätuolipaikkaa, ja uusissa paikoissa pitää olla yhtä monta.`;
+      problem = `The reservation has ${wantedWheelchair} wheelchair spaces, and the new seats must include the same number.`;
     }
   }
 
@@ -177,7 +177,7 @@ export default function ReservationsEditor() {
       await loadReservations(showtimeId);
       setEditing(null);
       setSelected([]);
-      setMessage("Paikat vaihdettu.");
+      setMessage("Seats changed.");
     } catch (err) {
       setError(err.message);
       // Someone else may have taken a seat meanwhile: show fresh availability
@@ -190,11 +190,11 @@ export default function ReservationsEditor() {
   async function handleCancel(reservation) {
     const refundNote =
       reservation.status === "paid"
-        ? "\n\nVaraus on maksettu. Palautusta ei tehdä automaattisesti: tee hyvitys Stripen hallintapaneelissa."
+        ? "\n\nThis reservation has been paid. The refund is not issued automatically: issue it in the Stripe dashboard."
         : "";
     if (
       !window.confirm(
-        `Peruutetaanko varaus: ${reservation.customer_name}, ${reservation.seats.length} paikkaa?${refundNote}`,
+        `Cancel reservation: ${reservation.customer_name}, ${reservation.seats.length} seats?${refundNote}`,
       )
     ) {
       return;
@@ -207,7 +207,7 @@ export default function ReservationsEditor() {
       await cancelReservation(reservation.id);
       if (editing?.id === reservation.id) cancelEdit();
       await loadReservations(showtimeId);
-      setMessage("Varaus peruutettu.");
+      setMessage("Reservation cancelled.");
     } catch (err) {
       setError(err.message);
       loadReservations(showtimeId);
@@ -256,8 +256,8 @@ export default function ReservationsEditor() {
                 aria-pressed={isSelected}
                 aria-label={
                   seat.is_wheelchair
-                    ? `Pyörätuolipaikka ${seat.seat_number}`
-                    : `Rivi ${seat.row_number}, paikka ${seat.seat_number}`
+                    ? `Wheelchair space ${seat.seat_number}`
+                    : `Row ${seat.row_number}, seat ${seat.seat_number}`
                 }
                 onClick={() => toggleSeat(seat)}
               >
@@ -269,20 +269,20 @@ export default function ReservationsEditor() {
     ));
   }
 
-  if (loadingList) return <p>Ladataan näytöksiä...</p>;
+  if (loadingList) return <p>Loading screenings...</p>;
 
   return (
     <section>
       <div className="owner-form emp-picker">
-        <h2>Valitse näytös</h2>
+        <h2>Select screening</h2>
 
-        <label htmlFor="emp-city">Paikkakunta</label>
+        <label htmlFor="emp-city">City</label>
         <select
           id="emp-city"
           value={cityFilter}
           onChange={(e) => handleCityChange(e.target.value)}
         >
-          <option value="">Kaikki paikkakunnat</option>
+          <option value="">All cities</option>
           {cities.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -290,27 +290,27 @@ export default function ReservationsEditor() {
           ))}
         </select>
 
-        <label htmlFor="emp-showtime">Näytös</label>
+        <label htmlFor="emp-showtime">Screening</label>
         <select
           id="emp-showtime"
           value={showtimeId}
           onChange={(e) => handleShowtimeChange(e.target.value)}
         >
-          <option value="">Valitse näytös</option>
+          <option value="">Select screening</option>
           {choices.map((s) => {
             const room = rooms.find((r) => r.id === s.room_id);
             return (
               <option key={s.id} value={s.id}>
                 {formatDay(s.start_local.slice(0, 10))} {s.start_local.slice(11)}
                 {" – "}
-                {s.title} ({s.city}, sali {room?.room_number ?? s.room_id})
+                {s.title} ({s.city}, room {room?.room_number ?? s.room_id})
               </option>
             );
           })}
         </select>
 
         {choices.length === 0 && (
-          <p className="owner-empty">Ei tulevia näytöksiä.</p>
+          <p className="owner-empty">No upcoming screenings.</p>
         )}
       </div>
 
@@ -324,14 +324,14 @@ export default function ReservationsEditor() {
         <>
           <div className="owner-list-header">
             <h2>
-              Varaukset: {current.title}, {current.start_local.slice(11)}
+              Reservations: {current.title}, {current.start_local.slice(11)}
             </h2>
           </div>
 
-          {loadingReservations && <p>Ladataan varauksia...</p>}
+          {loadingReservations && <p>Loading reservations...</p>}
 
           {!loadingReservations && reservations.length === 0 && (
-            <p className="owner-empty">Tällä näytöksellä ei ole varauksia.</p>
+            <p className="owner-empty">There are no reservations for this screening.</p>
           )}
 
           <ul className="owner-list">
@@ -353,7 +353,7 @@ export default function ReservationsEditor() {
                 </span>
                 <span
                   className={`emp-status emp-status-${r.status}`}
-                  title={`Varaus #${r.id}`}
+                  title={`Reservation #${r.id}`}
                 >
                   {STATUS_LABELS[r.status] ?? r.status}
                 </span>
@@ -363,7 +363,7 @@ export default function ReservationsEditor() {
                     disabled={busy}
                     onClick={() => startEdit(r)}
                   >
-                    Vaihda paikat
+                    Change seats
                   </button>
                   <button
                     type="button"
@@ -371,7 +371,7 @@ export default function ReservationsEditor() {
                     disabled={busy}
                     onClick={() => handleCancel(r)}
                   >
-                    Peruuta
+                    Cancel
                   </button>
                 </div>
               </li>
@@ -380,32 +380,32 @@ export default function ReservationsEditor() {
 
           {editing && (
             <div className="owner-panel emp-seat-panel">
-              <h2>Vaihda paikat: {editing.customer_name}</h2>
+              <h2>Change seats: {editing.customer_name}</h2>
               <p className="owner-hint">
-                Valitse {editing.seats.length} uutta paikkaa. Nykyiset paikat on
-                merkitty reunuksella.
+                Select {editing.seats.length} new seats. Your current seats are
+                marked with a border.
               </p>
 
-              <div className="emp-screen">VALKOKANKAAT</div>
+              <div className="emp-screen">SCREEN</div>
               <div className="emp-seat-scroller">{renderSeatMap()}</div>
 
               <div className="emp-legend">
                 <span>
-                  <i className="emp-seat emp-legend-seat" /> Vapaa
+                  <i className="emp-seat emp-legend-seat" /> Available
                 </span>
                 <span>
-                  <i className="emp-seat emp-legend-seat emp-seat-own" /> Nykyinen
+                  <i className="emp-seat emp-legend-seat emp-seat-own" /> Current
                 </span>
                 <span>
                   <i className="emp-seat emp-legend-seat emp-seat-selected" />{" "}
-                  Valittu
+                  Selected
                 </span>
                 <span>
                   <i className="emp-seat emp-legend-seat emp-seat-wheelchair" />{" "}
-                  Pyörätuoli
+                  Wheelchair
                 </span>
                 <span>
-                  <i className="emp-seat emp-legend-seat emp-legend-taken" /> Varattu
+                  <i className="emp-seat emp-legend-seat emp-legend-taken" /> Taken
                 </span>
               </div>
 
@@ -416,10 +416,10 @@ export default function ReservationsEditor() {
                   disabled={busy || Boolean(problem) || unchanged}
                   onClick={handleSave}
                 >
-                  {busy ? "Tallennetaan..." : "Tallenna paikat"}
+                  {busy ? "Saving..." : "Save seats"}
                 </button>
                 <button type="button" onClick={cancelEdit} disabled={busy}>
-                  Peruuta
+                  Cancel
                 </button>
                 {problem && <span className="owner-unsaved">{problem}</span>}
               </div>

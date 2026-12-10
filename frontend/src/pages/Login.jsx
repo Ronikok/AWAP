@@ -28,9 +28,9 @@ export default function Login() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Kirjaudu sisään</h1>
+        <h1>Log in</h1>
 
-        <label htmlFor="email">Sähköposti</label>
+        <label htmlFor="email">Email</label>
         <input
           id="email"
           type="email"
@@ -40,7 +40,7 @@ export default function Login() {
           required
         />
 
-        <label htmlFor="password">Salasana</label>
+        <label htmlFor="password">Password</label>
         <input
           id="password"
           type="password"
@@ -53,11 +53,11 @@ export default function Login() {
         {error && <p className="auth-error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
-          {submitting ? "Kirjaudutaan..." : "Kirjaudu"}
+          {submitting ? "Logging in..." : "Log in"}
         </button>
 
         <p className="auth-switch">
-          Ei tiliä? <Link to="/register">Rekisteröidy</Link>
+          Don't have an account? <Link to="/register">Sign up</Link>
         </p>
       </form>
     </div>

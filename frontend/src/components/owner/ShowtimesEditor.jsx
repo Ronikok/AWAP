@@ -27,12 +27,12 @@ function todayStart() {
 }
 
 function formatPrice(price) {
-  return `${price.toFixed(2).replace(".", ",")} €`;
+  return `${price.toFixed(2)} €`;
 }
 
 function formatDay(day) {
-  // "YYYY-MM-DD" -> "torstai 20.11." (parsed as local time, so no shifting)
-  return new Date(`${day}T00:00`).toLocaleDateString("fi-FI", {
+  // "YYYY-MM-DD" -> "Thursday 20/11" (parsed as local time, so no shifting)
+  return new Date(`${day}T00:00`).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "numeric",
@@ -78,7 +78,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
   }
 
   function roomLabel(room) {
-    return `${room.city}, sali ${room.room_number} (${room.capacity} paikkaa)`;
+    return `${room.city}, room ${room.room_number} (${room.capacity} seats)`;
   }
 
   function setField(name, value) {
@@ -122,7 +122,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
       else await api.createShowtime(payload);
 
       setShowtimes(await api.fetchShowtimes());
-      setMessage(editingId ? "Näytös päivitetty." : "Näytös lisätty.");
+      setMessage(editingId ? "Showtime updated." : "Showtime added.");
       setEditingId(null);
       setForm(EMPTY_FORM);
     } catch (err) {
@@ -133,8 +133,8 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
   }
 
   async function handleDelete(showtime) {
-    const when = `${formatDay(showtime.start_local.slice(0, 10))} klo ${showtime.start_local.slice(11)}`;
-    if (!window.confirm(`Poistetaanko näytös: ${showtime.title}, ${when}?`)) return;
+    const when = `${formatDay(showtime.start_local.slice(0, 10))} at ${showtime.start_local.slice(11)}`;
+    if (!window.confirm(`Delete showtime: ${showtime.title}, ${when}?`)) return;
 
     setError("");
     setMessage("");
@@ -142,27 +142,27 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
       await api.deleteShowtime(showtime.id);
       setShowtimes((prev) => prev.filter((s) => s.id !== showtime.id));
       if (editingId === showtime.id) cancelEdit();
-      setMessage("Näytös poistettu.");
+      setMessage("Showtime deleted.");
     } catch (err) {
       setError(err.message);
     }
   }
 
-  if (loading) return <p>Ladataan näytöksiä...</p>;
+  if (loading) return <p>Loading showtimes...</p>;
 
   return (
     <section>
       <form className="owner-form" onSubmit={handleSubmit} ref={formRef}>
-        <h2>{editingId ? "Muokkaa näytöstä" : "Lisää näytös"}</h2>
+        <h2>{editingId ? "Edit showtime" : "Add showtime"}</h2>
 
-        <label htmlFor="st-movie">Elokuva</label>
+        <label htmlFor="st-movie">Movie</label>
         <select
           id="st-movie"
           value={form.movie_id}
           onChange={(e) => setField("movie_id", e.target.value)}
           required
         >
-          <option value="">Valitse elokuva</option>
+          <option value="">Select movie</option>
           {movies.map((m) => (
             <option key={m.id} value={m.id}>
               {m.title} ({m.duration_minutes} min)
@@ -170,14 +170,14 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
           ))}
         </select>
 
-        <label htmlFor="st-room">Sali</label>
+        <label htmlFor="st-room">Room</label>
         <select
           id="st-room"
           value={form.room_id}
           onChange={(e) => setField("room_id", e.target.value)}
           required
         >
-          <option value="">Valitse sali</option>
+          <option value="">Select room</option>
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>
               {roomLabel(r)}
@@ -187,7 +187,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
 
         <div className="owner-form-split">
           <div>
-            <label htmlFor="st-start">Alkamisaika</label>
+            <label htmlFor="st-start">Start time</label>
             <input
               id="st-start"
               type="datetime-local"
@@ -199,7 +199,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
             />
           </div>
           <div>
-            <label htmlFor="st-price">Hinta (€)</label>
+            <label htmlFor="st-price">Price (€)</label>
             <input
               id="st-price"
               type="number"
@@ -216,14 +216,14 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
         <div className="owner-savebar">
           <button type="submit" className="owner-primary" disabled={submitting}>
             {submitting
-              ? "Tallennetaan..."
+              ? "Saving..."
               : editingId
-                ? "Tallenna muutokset"
-                : "Lisää näytös"}
+                ? "Save changes"
+                : "Add showtime"}
           </button>
           {editingId && (
             <button type="button" onClick={cancelEdit}>
-              Peruuta
+              Cancel
             </button>
           )}
           {message && <span className="owner-success">{message}</span>}
@@ -232,13 +232,13 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
       </form>
 
       <div className="owner-list-header">
-        <h2>Tulevat näytökset</h2>
+        <h2>Upcoming showtimes</h2>
         <select
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
-          aria-label="Suodata paikkakunnan mukaan"
+          aria-label="Filter by city"
         >
-          <option value="">Kaikki paikkakunnat</option>
+          <option value="">All cities</option>
           {cities.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -248,7 +248,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
       </div>
 
       {days.length === 0 && (
-        <p className="owner-empty">Ei tulevia näytöksiä.</p>
+        <p className="owner-empty">No upcoming showtimes.</p>
       )}
 
       {days.map(({ day, items }) => (
@@ -266,7 +266,7 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
                 <span className="owner-row-title">
                   {s.title}
                   <small>
-                    {s.city}, sali{" "}
+                    {s.city}, room{" "}
                     {rooms.find((r) => r.id === s.room_id)?.room_number ?? s.room_id}
                     {" · "}
                     {formatPrice(s.ticket_price)}
@@ -274,14 +274,14 @@ export default function ShowtimesEditor({ api = OWNER_API }) {
                 </span>
                 <div className="owner-row-actions">
                   <button type="button" onClick={() => startEdit(s)}>
-                    Muokkaa
+                    Edit
                   </button>
                   <button
                     type="button"
                     className="owner-danger"
                     onClick={() => handleDelete(s)}
                   >
-                    Poista
+                    Delete
                   </button>
                 </div>
               </li>

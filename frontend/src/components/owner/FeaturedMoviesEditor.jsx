@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchOwnerMovies, saveFeaturedMovies } from "../../api";
 
 // Lets the owner pick which movies are in the front page carousel and in
-// what order. Nothing changes on the public site until "Tallenna" is pressed.
+// what order. Nothing changes on the public site until "Save homepage" is pressed.
 export default function FeaturedMoviesEditor() {
   const [movies, setMovies] = useState([]);
   const [featuredIds, setFeaturedIds] = useState([]); // ordered, as shown in carousel
@@ -69,7 +69,7 @@ export default function FeaturedMoviesEditor() {
     try {
       await saveFeaturedMovies(featuredIds);
       setSavedIds(featuredIds);
-      setMessage("Etusivu päivitetty.");
+      setMessage("Homepage updated.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -77,22 +77,22 @@ export default function FeaturedMoviesEditor() {
     }
   }
 
-  if (loading) return <p>Ladataan elokuvia...</p>;
+  if (loading) return <p>Loading movies...</p>;
 
   return (
     <section>
       <p className="owner-hint">
-        Valitse elokuvat, jotka näkyvät etusivun karusellissa. Järjestys on
-        sama kuin etusivulla.
+        Choose the movies shown in the homepage carousel. The order is the
+        same as on the homepage.
       </p>
 
       <div className="owner-columns">
         <div className="owner-panel">
-          <h2>Etusivulla ({featuredIds.length})</h2>
+          <h2>On homepage ({featuredIds.length})</h2>
 
           {featuredIds.length === 0 && (
             <p className="owner-empty">
-              Yhtään elokuvaa ei ole valittu. Etusivun karuselli on tyhjä.
+              No movies selected. The homepage carousel is empty.
             </p>
           )}
 
@@ -109,7 +109,7 @@ export default function FeaturedMoviesEditor() {
                       type="button"
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
-                      aria-label={`Siirrä ${movie.title} ylös`}
+                      aria-label={`Move ${movie.title} up`}
                     >
                       ↑
                     </button>
@@ -117,7 +117,7 @@ export default function FeaturedMoviesEditor() {
                       type="button"
                       onClick={() => move(index, 1)}
                       disabled={index === featuredIds.length - 1}
-                      aria-label={`Siirrä ${movie.title} alas`}
+                      aria-label={`Move ${movie.title} down`}
                     >
                       ↓
                     </button>
@@ -125,9 +125,9 @@ export default function FeaturedMoviesEditor() {
                       type="button"
                       className="owner-danger"
                       onClick={() => remove(id)}
-                      aria-label={`Poista ${movie.title} etusivulta`}
+                      aria-label={`Remove ${movie.title} from homepage`}
                     >
-                      Poista
+                      Remove
                     </button>
                   </div>
                 </li>
@@ -137,18 +137,18 @@ export default function FeaturedMoviesEditor() {
         </div>
 
         <div className="owner-panel">
-          <h2>Muut elokuvat</h2>
+          <h2>Other movies</h2>
           <input
             type="search"
             className="owner-search"
-            placeholder="Hae elokuvaa..."
+            placeholder="Search for a movie..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Hae elokuvaa"
+            aria-label="Search for a movie"
           />
 
           {available.length === 0 && (
-            <p className="owner-empty">Ei lisättäviä elokuvia.</p>
+            <p className="owner-empty">No movies to add.</p>
           )}
 
           <ul className="owner-list">
@@ -158,7 +158,7 @@ export default function FeaturedMoviesEditor() {
                 <span className="owner-row-title">{movie.title}</span>
                 <div className="owner-row-actions">
                   <button type="button" onClick={() => add(movie.id)}>
-                    Lisää
+                    Add
                   </button>
                 </div>
               </li>
@@ -174,10 +174,10 @@ export default function FeaturedMoviesEditor() {
           onClick={handleSave}
           disabled={!dirty || saving}
         >
-          {saving ? "Tallennetaan..." : "Tallenna etusivu"}
+          {saving ? "Saving..." : "Save homepage"}
         </button>
         {dirty && !saving && (
-          <span className="owner-unsaved">Tallentamattomia muutoksia</span>
+          <span className="owner-unsaved">Unsaved changes</span>
         )}
         {message && <span className="owner-success">{message}</span>}
         {error && <span className="owner-error">{error}</span>}

@@ -44,6 +44,7 @@
 }
 
 .rio-nav a {
+  font-family: Georgia, "Times New Roman", serif;
   color: white;
   text-decoration: none;
   font-size: 24px;
@@ -158,6 +159,7 @@
 }
 
 .rio-user-name {
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 20px;
   color: white;
   text-decoration: none;
@@ -169,6 +171,7 @@
 }
 
 .rio-logout {
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 16px;
   padding: 8px 14px;
   border: 1px solid #383838;

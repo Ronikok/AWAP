@@ -18,11 +18,11 @@ export default function Register() {
     setError("");
 
     if (password.length < 8) {
-      setError("Salasanan on oltava vähintään 8 merkkiä pitkä");
+      setError("Password must be at least 8 characters long");
       return;
     }
     if (password !== confirm) {
-      setError("Salasanat eivät täsmää");
+      setError("Passwords do not match");
       return;
     }
 
@@ -40,9 +40,9 @@ export default function Register() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Luo tili</h1>
+        <h1>Create account</h1>
 
-        <label htmlFor="name">Nimi</label>
+        <label htmlFor="name">Name</label>
         <input
           id="name"
           type="text"
@@ -52,7 +52,7 @@ export default function Register() {
           required
         />
 
-        <label htmlFor="email">Sähköposti</label>
+        <label htmlFor="email">Email</label>
         <input
           id="email"
           type="email"
@@ -62,7 +62,7 @@ export default function Register() {
           required
         />
 
-        <label htmlFor="password">Salasana</label>
+        <label htmlFor="password">Password</label>
         <input
           id="password"
           type="password"
@@ -73,7 +73,7 @@ export default function Register() {
           required
         />
 
-        <label htmlFor="confirm">Salasana uudelleen</label>
+        <label htmlFor="confirm">Confirm password</label>
         <input
           id="confirm"
           type="password"
@@ -86,11 +86,11 @@ export default function Register() {
         {error && <p className="auth-error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
-          {submitting ? "Luodaan tiliä..." : "Rekisteröidy"}
+          {submitting ? "Creating account..." : "Sign up"}
         </button>
 
         <p className="auth-switch">
-          Onko sinulla jo tili? <Link to="/login">Kirjaudu</Link>
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
     </div>
