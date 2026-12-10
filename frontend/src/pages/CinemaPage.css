@@ -184,7 +184,7 @@
 }
 
 .cinema-showtime-price {
-  color: #ffffff;
+  color: #e8cf8a;
   font: inherit;
   font-size: clamp(1.35rem, 2.3vw, 1.7rem);
   font-variant-numeric: tabular-nums;
@@ -251,27 +251,39 @@
 
 @media (max-width: 600px) {
   .cinema-showtime-card {
-    min-height: 186px;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .cinema-showtime-image {
-    flex-basis: 88px;
-    width: 88px;
-    min-height: 186px;
+    flex: 0 0 auto;
+    width: 100%;
+    height: clamp(150px, 48vw, 230px);
+    min-height: 0;
   }
 
   .cinema-showtime-poster-link {
-    flex-basis: 88px;
-    width: 88px;
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .cinema-showtime-image-placeholder {
+    height: clamp(150px, 48vw, 230px);
   }
 
   .cinema-showtime-body {
-    gap: 0.55rem;
-    padding: 0.7rem;
+    gap: 0.75rem;
+    padding: 1rem;
   }
 
   .cinema-showtime-heading {
-    gap: 0.35rem;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .cinema-showtime-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .cinema-showtime-rating {
@@ -280,24 +292,26 @@
   }
 
   .cinema-showtime-highlights {
-    gap: 0.4rem;
-    padding: 0.5rem 0;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.65rem 0;
   }
 
   .cinema-showtime-time-block {
+    flex: 1 1 9rem;
     gap: 0.25rem;
   }
 
   .cinema-showtime-time {
-    font-size: 1.35rem;
+    font-size: clamp(1.35rem, 6vw, 1.7rem);
   }
 
   .cinema-showtime-date {
-    font-size: 0.72rem;
+    font-size: 0.82rem;
   }
 
   .cinema-showtime-price {
-    font-size: 1.15rem;
+    font-size: 1.3rem;
   }
 
   .cinema-showtime-price-caption {
@@ -305,17 +319,20 @@
   }
 
   .cinema-showtime-footer {
-    gap: 0.35rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 
   .cinema-showtime-meta {
-    gap: 0.25rem;
-    font-size: 0.68rem;
+    gap: 0.4rem;
+    font-size: 0.75rem;
   }
 
   .cinema-showtime-button {
-    padding: 0.5rem 0.7rem;
-    font-size: 0.75rem;
+    width: 100%;
+    padding: 0.65rem 0.7rem;
+    font-size: 0.85rem;
   }
 }
 
