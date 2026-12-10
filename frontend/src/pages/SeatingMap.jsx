@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   startCheckout,
   fetchMyLoyalty,
@@ -10,6 +10,113 @@ import ConfirmSeatsModal from "../components/ConfirmSeatsModal";
 import { useAuth } from "../context/AuthContext";
 import { reserveSeats } from "../api";
 import "../assets/seatingMap.css";
+
+function getSeatAdvice(seats, selectedSeatIds) {
+  const selected = seats.filter((seat) => selectedSeatIds.includes(seat.id));
+  if (!selected.length) return { warning: false, suggestion: null };
+
+  const isWheelchairSeat = (seat) =>
+    seat.is_wheelchair === true ||
+    seat.is_wheelchair === "true" ||
+    Number(seat.row_number) === 0;
+
+  const byPosition = new Map(
+    seats.map((seat) => [
+      `${Number(seat.row_number)}:${Number(seat.column_position)}`,
+      seat,
+    ]),
+  );
+
+  function leavesIsolatedSeat(proposedIds) {
+    const proposed = new Set(proposedIds);
+
+    return seats.some((seat) => {
+      if (
+        isWheelchairSeat(seat) ||
+        seat.is_client_reserved ||
+        seat.is_reserved ||
+        proposed.has(seat.id)
+      ) {
+        return false;
+      }
+
+      const row = Number(seat.row_number);
+      const column = Number(seat.column_position);
+      const left = byPosition.get(`${row}:${column - 1}`);
+      const right = byPosition.get(`${row}:${column + 1}`);
+
+      const isBlocked = (neighbor) =>
+        neighbor &&
+        (neighbor.is_client_reserved ||
+          neighbor.is_reserved ||
+          proposed.has(neighbor.id));
+
+      return (
+        isBlocked(left) &&
+        isBlocked(right) &&
+        (proposed.has(left.id) || proposed.has(right.id))
+      );
+    });
+  }
+
+  const warning = leavesIsolatedSeat(selectedSeatIds);
+  if (!warning) return { warning: false, suggestion: null };
+
+  // Offer a replacement only for a same-row selection of regular seats.
+  if (
+    selected.some(
+      (seat) =>
+        Number(seat.row_number) !== Number(selected[0].row_number) ||
+        isWheelchairSeat(seat),
+    )
+  ) {
+    return { warning: true, suggestion: null };
+  }
+
+  const row = Number(selected[0].row_number);
+  const rowSeats = seats
+    .filter(
+      (seat) => Number(seat.row_number) === row && !isWheelchairSeat(seat),
+    )
+    .sort((a, b) => Number(a.column_position) - Number(b.column_position));
+  const selectedColumns = selected
+    .map((seat) => Number(seat.column_position))
+    .sort((a, b) => a - b);
+
+  let suggestion = null;
+  let bestDistance = Infinity;
+
+  for (let start = 0; start <= rowSeats.length - selected.length; start += 1) {
+    const group = rowSeats.slice(start, start + selected.length);
+    const isContiguous = group.every(
+      (seat, index) =>
+        index === 0 ||
+        Number(seat.column_position) ===
+          Number(group[index - 1].column_position) + 1,
+    );
+    const isAvailable = group.every(
+      (seat) => !seat.is_client_reserved && !seat.is_reserved,
+    );
+    const groupIds = group.map((seat) => seat.id);
+
+    if (!isContiguous || !isAvailable || leavesIsolatedSeat(groupIds)) {
+      continue;
+    }
+
+    const distance = group.reduce(
+      (total, seat, index) =>
+        total + Math.abs(Number(seat.column_position) - selectedColumns[index]),
+      0,
+    );
+
+    if (distance < bestDistance) {
+      suggestion = groupIds;
+      bestDistance = distance;
+    }
+  }
+
+  return { warning: true, suggestion };
+}
 
 export default function SeatingMap() {
   const { id } = useParams();
@@ -27,6 +134,7 @@ export default function SeatingMap() {
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showReservationSuccess, setShowReservationSuccess] = useState(false);
   const { user, loading } = useAuth();
   const [prefilledInfo, setPrefilledInfo] = useState(false);
   const [loyaltyResponse, setLoyaltyResponse] = useState(null);
@@ -38,18 +146,19 @@ export default function SeatingMap() {
 
   useEffect(() => {
     let active = true;
-    if (loading || !user) return () => {
-      active = false;
-    };
+    if (loading || !user)
+      return () => {
+        active = false;
+      };
 
     fetchMyLoyalty()
       .then(
         (data) =>
-          active &&
-          setLoyaltyResponse({ userId: user.id, data: data.loyalty }),
+          active && setLoyaltyResponse({ userId: user.id, data: data.loyalty }),
       )
       .catch((error) => {
-        if (active) setLoyaltyFailure({ userId: user.id, message: error.message });
+        if (active)
+          setLoyaltyFailure({ userId: user.id, message: error.message });
       });
 
     return () => {
@@ -129,9 +238,7 @@ export default function SeatingMap() {
     const ticketPriceCents = Math.round(
       Number(showtimeMovie?.ticket_price || 0) * 100,
     );
-    const discountedSeats = user
-      ? 0
-      : Math.floor(seatsToCalculate.length / 10);
+    const discountedSeats = user ? 0 : Math.floor(seatsToCalculate.length / 10);
     return (
       seatsToCalculate.length * ticketPriceCents -
       discountedSeats * Math.round(ticketPriceCents / 2)
@@ -174,6 +281,14 @@ export default function SeatingMap() {
         ticketCounts,
         useLoyaltyDiscount,
       });
+      setSelectedSeats([]);
+      setShowConfirmation(false);
+      setShowReservationSuccess(true);
+      fetchShowtimeSeats(id)
+        .then(setSeats)
+        .catch((error) =>
+          console.error("Failed to refresh seats after reservation:", error),
+        );
     } catch (error) {
       setPaymentError(error.message);
     } finally {
@@ -245,6 +360,8 @@ export default function SeatingMap() {
     }
     setShowConfirmation(true);
   }
+
+  const seatAdvice = getSeatAdvice(seats, selectedSeats);
 
   return (
     <main className="seatingPage">
@@ -377,6 +494,49 @@ export default function SeatingMap() {
               )}
             </section>
 
+            {seatAdvice.warning && (
+              <div className="alert alert-warning mt-3 mb-0" role="status">
+                <p className="mb-2">
+                  This selection may leave a single empty seat between occupied
+                  seats.
+                </p>
+
+                {seatAdvice.suggestion ? (
+                  <>
+                    <p className="mb-2">
+                      Nearby option: Row{" "}
+                      {
+                        seats.find(
+                          (seat) => seat.id === seatAdvice.suggestion[0],
+                        )?.row_number
+                      }
+                      , seats{" "}
+                      {seats
+                        .filter((seat) =>
+                          seatAdvice.suggestion.includes(seat.id),
+                        )
+                        .map((seat) => seat.seat_number)
+                        .sort((a, b) => a - b)
+                        .join(", ")}
+                      .
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-dark"
+                      onClick={() => setSelectedSeats(seatAdvice.suggestion)}
+                    >
+                      Use suggested seats
+                    </button>
+                  </>
+                ) : (
+                  <p className="mb-0">
+                    Please choose a nearby group to avoid leaving a single seat
+                    empty.
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="d-flex justify-content-between align-items-baseline mt-3 pt-3 border-top border-secondary">
               <span>Total</span>
               <strong className="fs-4" style={{ color: "var(--theme-gold)" }}>
@@ -410,6 +570,7 @@ export default function SeatingMap() {
             ticketPrice: showtimeMovie?.ticket_price,
             theatreName: showtimeMovie?.theatre_name,
             city: showtimeMovie?.city,
+            ageRating: showtimeMovie?.age_rating,
           }}
           formatShowtime={formatShowtime}
           formatEndTime={formatEndTime}
@@ -426,6 +587,54 @@ export default function SeatingMap() {
           onReserve={handleReserve}
           loyalty={loyalty}
         />
+      )}
+      {showReservationSuccess && (
+        <>
+          <div className="modal-backdrop fade show"></div>
+          <div
+            className="modal show d-block confirmSeatsModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reservation-success-title"
+            tabIndex="-1"
+          >
+            <div className="modal-dialog modal-dialog-centered">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h2
+                    className="modal-title fs-5"
+                    id="reservation-success-title"
+                  >
+                    Reservation confirmed
+                  </h2>
+                  <button
+                    type="button"
+                    className="btn-close btn-close-white"
+                    aria-label="Close"
+                    onClick={() => setShowReservationSuccess(false)}
+                  ></button>
+                </div>
+                <div className="modal-body">
+                  <p className="mb-0">
+                    Your reservation was successful. You can view its details on
+                    your profile.
+                  </p>
+                </div>
+                <div className="modal-footer">
+                  <Link to="/" className="btn confirmSeatsModal__backButton">
+                    Front page
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className="btn confirmSeatsModal__reserveButton"
+                  >
+                    View profile
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </main>
   );

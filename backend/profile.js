@@ -4,7 +4,7 @@ import { Router } from "express";
 
 const LOYALTY_TARGET = 10;
 
-const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > NOW()))`;
+const ACTIVE_RESERVATION = `(r.status = 'paid' OR (r.status = 'pending_payment' AND r.expires_at > (NOW() AT TIME ZONE 'Europe/Helsinki')))`;
 
 const OWNED_BY_USER = `(r.user_id = $1 OR (r.user_id IS NULL AND LOWER(r.customer_email) = LOWER($2)))`;
 
@@ -52,7 +52,7 @@ export function createProfileRouter(pool, requireAuth) {
           `SELECT
              r.id,
              r.status,
-             r.expires_at,
+             to_char(r.expires_at, 'YYYY-MM-DD"T"HH24:MI') AS expires_local,
              r.total_price::float8 AS total_price,
              s.id AS showtime_id,
              to_char(s.start_time, 'YYYY-MM-DD"T"HH24:MI') AS start_local,
