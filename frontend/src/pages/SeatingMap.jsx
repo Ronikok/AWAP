@@ -468,10 +468,7 @@ export default function SeatingMap() {
                 </span>
               </div>
               {selectedSeats.length > 0 ? (
-                <div
-                  className="d-flex flex-wrap gap-2 overflow-y-auto"
-                  style={{ maxHeight: "92px" }}
-                >
+                <div className="d-flex flex-wrap gap-2">
                   {[...selectedSeats]
                     .sort((a, b) => a - b)
                     .map((id) => {
@@ -495,7 +492,11 @@ export default function SeatingMap() {
             </section>
 
             {seatAdvice.warning && (
-              <div className="alert alert-warning mt-3 mb-0" role="status">
+              <div
+                className="alert alert-warning mt-3 mb-0 p-3"
+                role="status"
+              >
+                <strong className="d-block mb-1">Seat suggestion</strong>
                 <p className="mb-2">
                   This selection may leave a single empty seat between occupied
                   seats.
@@ -503,14 +504,14 @@ export default function SeatingMap() {
 
                 {seatAdvice.suggestion ? (
                   <>
-                    <p className="mb-2">
-                      Nearby option: Row{" "}
+                    <p className="mb-2 fw-semibold">
+                      Row{" "}
                       {
                         seats.find(
                           (seat) => seat.id === seatAdvice.suggestion[0],
                         )?.row_number
                       }
-                      , seats{" "}
+                      {" · Seats "}
                       {seats
                         .filter((seat) =>
                           seatAdvice.suggestion.includes(seat.id),
@@ -518,11 +519,10 @@ export default function SeatingMap() {
                         .map((seat) => seat.seat_number)
                         .sort((a, b) => a - b)
                         .join(", ")}
-                      .
                     </p>
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-dark"
+                      className="btn btn-dark w-100"
                       onClick={() => setSelectedSeats(seatAdvice.suggestion)}
                     >
                       Use suggested seats
