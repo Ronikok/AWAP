@@ -9,7 +9,7 @@ import {
 import ConfirmSeatsModal from "../components/ConfirmSeatsModal";
 import { useAuth } from "../context/AuthContext";
 import { reserveSeats } from "../api";
-import "../assets/seatingMap.css";
+import "./seatingMap.css";
 
 function getSeatAdvice(seats, selectedSeatIds) {
   const selected = seats.filter((seat) => selectedSeatIds.includes(seat.id));
@@ -492,10 +492,7 @@ export default function SeatingMap() {
             </section>
 
             {seatAdvice.warning && (
-              <div
-                className="alert alert-warning mt-3 mb-0 p-3"
-                role="status"
-              >
+              <div className="alert alert-warning mt-3 mb-0 p-3" role="status">
                 <strong className="d-block mb-1">Seat suggestion</strong>
                 <p className="mb-2">
                   This selection may leave a single empty seat between occupied

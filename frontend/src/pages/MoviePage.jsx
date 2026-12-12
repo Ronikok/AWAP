@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { fetchMovieById, fetchMovieShowtimes } from "../api";
 import MediaCarousel from "../components/MediaCarousel.jsx";
-import "../assets/moviePage.css";
+import "./moviePage.css";
 
 function getTrailerEmbedUrl(trailerUrl) {
   if (typeof trailerUrl !== "string") return null;
@@ -319,9 +319,7 @@ export default function MoviePage() {
                   )}
                 </div>
                 <div className="movie-page-screening-action d-flex align-items-center gap-3">
-                  <strong>
-                    {Number(showtime.ticket_price).toFixed(2)} €
-                  </strong>
+                  <strong>{Number(showtime.ticket_price).toFixed(2)} €</strong>
                   <Link
                     className="btn movie-page-book-button"
                     to={`/seatingmap/${showtime.id}`}
