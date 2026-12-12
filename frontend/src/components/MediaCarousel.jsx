@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import "../assets/moviePage.css";
+import "../pages/moviePage.css";
 1505;
 
 function getImageDimensions(image, maxWidth, maxHeight) {

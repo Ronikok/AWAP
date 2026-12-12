@@ -13,6 +13,7 @@ import CorporateBookingsAdmin from "./pages/CorporateBookingsAdmin.jsx";
 import EmployeeDashboard from "./pages/EmployeeDashboard.jsx";
 import Profile from "./pages/Profile.jsx";
 import MoviePage from "./pages/MoviePage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 function App() {
   return (
@@ -47,6 +48,8 @@ function App() {
         <Route element={<ProtectedRoute roles={["employee", "owner"]} />}>
           <Route path="/employee" element={<EmployeeDashboard />} />
         </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
   );
