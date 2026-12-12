@@ -468,10 +468,7 @@ export default function SeatingMap() {
                 </span>
               </div>
               {selectedSeats.length > 0 ? (
-                <div
-                  className="d-flex flex-wrap gap-2 overflow-y-auto"
-                  style={{ maxHeight: "92px" }}
-                >
+                <div className="d-flex flex-wrap gap-2">
                   {[...selectedSeats]
                     .sort((a, b) => a - b)
                     .map((id) => {
