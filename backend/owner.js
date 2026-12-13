@@ -210,6 +210,49 @@ export function createOwnerRouter(pool, requireAuth, requireRole) {
     res.json({ ok: true, movieIds: ids });
   });
 
+  // Permanently delete a movie from the catalogue.
+// Movies with showtimes cannot be deleted.
+router.delete("/movies/:id", async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return res.status(400).json({ error: "Invalid movie ID." });
+  }
+
+  try {
+    const showtimes = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM showtimes WHERE movie_id = $1",
+      [id]
+    );
+
+    if (showtimes.rows[0].count > 0) {
+      return res.status(409).json({
+        error: "Cannot delete this movie because it has scheduled showtimes.",
+      });
+    }
+
+    const result = await pool.query(
+      "DELETE FROM movies WHERE id = $1 RETURNING id",
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Movie not found." });
+    }
+
+    res.json({ message: "Movie permanently deleted." });
+  } catch (error) {
+    console.error("Failed to delete movie:", error);
+
+    res.status(error.code === "23503" ? 409 : 500).json({
+      error:
+        error.code === "23503"
+          ? "Cannot delete this movie because related records exist."
+          : "Failed to delete movie.",
+    });
+  }
+});
+
   // ---------- Showtimes (shared with the employee panel) ----------
   registerShowtimeRoutes(router, pool);
 
