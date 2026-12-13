@@ -453,3 +453,43 @@
     margin-left: 0;
   }
 }
+
+/* Keep dashboard tabs and Corporate Bookings on one row */
+.owner-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.owner-tab-group {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* Make Corporate Bookings match the existing tabs */
+.owner-page .owner-corporate-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #cfcfcf;
+  background: none;
+  border: none;
+  border-radius: 6px 6px 0 0;
+  padding: 12px 22px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: normal;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.owner-page .owner-corporate-tab:hover {
+  color: var(--theme-gold);
+}
+
+.owner-page .owner-corporate-tab:focus-visible {
+  outline: 2px solid var(--theme-gold);
+  outline-offset: 2px;
+}

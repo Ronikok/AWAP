@@ -144,6 +144,10 @@ export function fetchOwnerMovies() {
   return send("GET", "/admin/movies");
 }
 
+export function deleteOwnerMovie(id) {
+  return send("DELETE", `/admin/movies/${id}`);
+}
+
 export function saveFeaturedMovies(movieIds) {
   return send("PUT", "/admin/featured", { movieIds });
 }

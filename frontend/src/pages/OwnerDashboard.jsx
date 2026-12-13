@@ -16,11 +16,8 @@ export default function OwnerDashboard() {
     <main className="owner-page">
       <h1>Management</h1>
 
-      <a href="/owner/corporate-bookings" className="owner-corporate-link">
-        Corporate Bookings
-      </a>
-
-      <div className="owner-tabs" role="tablist">
+      <div className="owner-tabs">
+        <div role="tablist" className="owner-tab-group">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -33,6 +30,15 @@ export default function OwnerDashboard() {
             {t.label}
           </button>
         ))}
+        </div>
+
+        <a
+          href="/owner/corporate-bookings"
+          className="owner-tab owner-corporate-tab"
+          role="link"
+        >
+          Corporate Bookings
+        </a>
       </div>
 
       {tab === "featured" ? <FeaturedMoviesEditor /> : <ShowtimesEditor />}

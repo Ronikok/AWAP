@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchOwnerMovies, saveFeaturedMovies } from "../../api";
+import {
+  fetchOwnerMovies,
+  saveFeaturedMovies,
+  deleteOwnerMovie,
+} from "../../api";
 
 // Lets the owner pick which movies are in the front page carousel and in
 // what order. Nothing changes on the public site until "Save homepage" is pressed.
@@ -62,6 +66,39 @@ export default function FeaturedMoviesEditor() {
     change(next);
   }
 
+    const [deletingId, setDeletingId] = useState(null);
+
+  async function handleDelete(movie) {
+    if (dirty || deletingId !== null) {
+      if (dirty) {
+        setError("Save your homepage changes before deleting a movie.");
+      }
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Permanently delete "${movie.title}" from Rio Cinema?\n\n` +
+      "This removes the movie from the catalogue and search. " +
+      "This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(movie.id);
+    setError("");
+    setMessage("");
+
+    try {
+      await deleteOwnerMovie(movie.id);
+      setMovies((current) => current.filter((m) => m.id !== movie.id));
+      setMessage(`"${movie.title}" was permanently deleted.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function handleSave() {
     setSaving(true);
     setError("");
@@ -80,8 +117,14 @@ export default function FeaturedMoviesEditor() {
   if (loading) return <p>Loading movies...</p>;
 
   return (
-    <section>
-      <p className="owner-hint">
+  <section>
+    {error && (
+      <p className="owner-error" role="alert">
+        {error}
+      </p>
+    )}
+
+    <p className="owner-hint">
         Choose the movies shown in the homepage carousel. The order is the
         same as on the homepage.
       </p>
@@ -159,6 +202,15 @@ export default function FeaturedMoviesEditor() {
                 <div className="owner-row-actions">
                   <button type="button" onClick={() => add(movie.id)}>
                     Add
+                  </button>
+
+                  <button
+                    type="button"
+                    className="owner-danger"
+                    disabled={deletingId !== null}
+                    onClick={() => handleDelete(movie)}
+                  >
+                    {deletingId === movie.id ? "Deleting..." : "Delete"}
                   </button>
                 </div>
               </li>
